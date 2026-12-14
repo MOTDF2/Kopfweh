@@ -26,26 +26,29 @@ Aktuellen `main` holen → eigener Branch → Commit (deutsch, kurz, mit Version
 
 ## Datenmodell (FIX – nur mit ausdrücklichem Auftrag ändern)
 IndexedDB `kopfweh-db`, Version 1, Object Store `kv` (Key-Value). Keys:
-- `eintraege`: Objekt `{ "JJJJ-MM-TT": { tageszeiten[], staerke, orte[] } }`
+- `eintraege`: Objekt `{ "JJJJ-MM-TT": [ { id, tageszeiten[], staerke, orte[] }, … ] }` – mehrere Einträge pro Tag (seit v3)
+  - `id`: String `e…` (zufällig), eindeutig
+  - Liste je Tag sortiert nach früheste Tageszeit, sonst Erfassungsreihenfolge; leere Tage werden entfernt
   - `tageszeiten`: Werte `morgen`, `mittag`, `abend`, `nacht`
   - `staerke`: Ganzzahl 0–5 (0 = kein Kopfweh, 5 = sehr stark)
   - `orte`: Werte `ganzer-kopf`, `links`, `rechts`, `stirn`, `nacken`
 - `einstellungen`: Objekt, u. a. `letztesBackup` (ISO-Zeitstempel), `installiert` (ISO-Zeitstempel erster Start)
 
-Historie: In v1 gab es zusätzlich den Key `medikamente` und in Einträgen `medikamente:[{id, anzahl}]` und `notiz`. Auf Wunsch des Nutzers (14.12.2026, «endgültig löschen») entfernt `migriereV2()` beim Start beides dauerhaft. Neue Felder nur optional ergänzen; alte Daten und Backups müssen ladbar bleiben.
+Historie: v1 hatte zusätzlich den Key `medikamente` und in Einträgen `medikamente:[{id, anzahl}]` und `notiz` (in v2 auf Wunsch des Nutzers endgültig gelöscht). v1/v2 hatten genau ein Eintrag-Objekt pro Datum; v3 speichert eine Liste. `migriere()` beim Start bringt alte Daten ohne Verlust auf v3 (Objekt → Liste mit id) und löscht einen allfälligen Key `medikamente`. Neue Felder nur optional ergänzen; alte Daten und Backups müssen ladbar bleiben.
 
 ## Backup-Format
-JSON: `{ app: "kopfweh", version: 2, exportiert: ISO, eintraege, einstellungen }`.
-Import akzeptiert Version 1 und 2 (bei Version 1 werden Medikamente/Notizen verworfen), validiert jeden Eintrag (Datumsschlüssel, Stärke 0–5, Tageszeiten-Array), zählt übersprungene und fragt vor dem Überschreiben. Export übers Teilen-Menü (`navigator.share({ files })`), Rückfall Download.
+JSON: `{ app: "kopfweh", version: 3, exportiert: ISO, eintraege, einstellungen }`.
+Import akzeptiert Version 1, 2 und 3 (v1/v2: Objekt pro Datum wird zur Liste; bei v1 werden Medikamente/Notizen verworfen), validiert jeden Eintrag (Datumsschlüssel, Stärke 0–5, Tageszeiten-Array), zählt übersprungene und fragt vor dem Überschreiben. Export übers Teilen-Menü (`navigator.share({ files })`), Rückfall Download.
 
 ## Fachregeln
-- Höchstens ein Eintrag pro Tag. Datum auf einen Tag mit Eintrag ändern → bestehender Eintrag öffnet sich. Kein Datum in der Zukunft. Knopf «Heute» rechts vom Datum springt auf heute.
+- Mehrere Einträge pro Tag (Wunsch Nutzer 14.12.2026). Tab «Erfassen» legt immer einen neuen Eintrag für heute an. Tipp auf einen Kalendertag: ohne Einträge → neuer Eintrag für diesen Tag; mit Einträgen → Tagesansicht (Liste, Eintrag öffnen/bearbeiten/löschen, «+ Weiteren Eintrag»). Datum eines bestehenden Eintrags ändern verschiebt ihn. Kein Datum in der Zukunft. Knopf «Heute» rechts vom Datum springt auf heute.
+- Tageswert = **höchste Stärke des Tages** (Entscheid Nutzer 14.12.2026): Farbpunkt im Kalender, Kopfwehtage und Ø Stärke. Kalender zeigt bei mehr als einem Eintrag die Anzahl.
 - Reihenfolge im Formular: Datum, Tageszeit, Stärke, Ort.
 - Pflicht: Datum, Tageszeit (mind. eine), Stärke – Tageszeit ist **auch bei Stärke 0 Pflicht** (Entscheid Nutzer 14.12.2026).
 - Ort optional, zwei Zeilen: oben ganzer Kopf · Links · Rechts, unten Stirn · Nacken.
-- Monatszahlen: Kopfwehtage = Stärke ≥ 1; Ø Stärke = Durchschnitt über die Kopfwehtage.
+- Monatszahlen: Kopfwehtage = Tage mit Tageswert ≥ 1; Ø Stärke = Durchschnitt der Tageswerte über die Kopfwehtage.
 - Backup-Erinnerung beim Start: letztes Backup (oder, falls nie, erster Start) älter als 60 Tage und mind. ein Eintrag vorhanden. «Später» blendet sie bis zum nächsten Start aus.
-- PDF-Bericht: Zeitraum aktueller Monat (1. bis heute), letzte 3 Monate (1. des vorletzten Monats bis heute) oder frei. Inhalt: Kopf, Monatszahlen je Monat (erfasste Tage, Kopfwehtage, Tage ohne Kopfweh, Ø Stärke), Tabelle pro erfasstem Tag (Datum, Tageszeit, Stärke, Ort). Eigener PDF-Writer (Helvetica/WinAnsi), Ausgabe übers Teilen-Menü.
+- PDF-Bericht: Zeitraum aktueller Monat (1. bis heute), letzte 3 Monate (1. des vorletzten Monats bis heute) oder frei. Inhalt: Kopf, Monatszahlen je Monat (erfasste Tage, Einträge, Kopfwehtage, Tage ohne Kopfweh, Ø Stärke), Tabelle mit einer Zeile pro Eintrag (Datum, Tageszeit, Stärke, Ort). Eigener PDF-Writer (Helvetica/WinAnsi), Ausgabe übers Teilen-Menü.
 - Navigation unten: Kalender · Erfassen · Einstellungen. Start in «Erfassen» mit heute.
 
 ## Bewusst entfernt / nicht einbauen (nur mit Auftrag)
