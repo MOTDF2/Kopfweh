@@ -24,38 +24,33 @@ Gebaut nach dem Skill «app-handy-offline» (iOS-Layout-Rezept, Service Worker, 
 ## Git-Ablauf
 Aktuellen `main` holen → eigener Branch → Commit (deutsch, kurz, mit Version) → Pull Request gegen `main` per REST (`gh api repos/MOTDF2/Kopfweh/pulls …`) → nach grünem Test selbst mergen. Pages veröffentlicht automatisch.
 
-## Datenmodell (FIX – nie ändern)
+## Datenmodell (FIX – nur mit ausdrücklichem Auftrag ändern)
 IndexedDB `kopfweh-db`, Version 1, Object Store `kv` (Key-Value). Keys:
-- `eintraege`: Objekt `{ "JJJJ-MM-TT": { tageszeiten[], staerke, orte[], medikamente:[{id, anzahl}], notiz } }`
+- `eintraege`: Objekt `{ "JJJJ-MM-TT": { tageszeiten[], staerke, orte[] } }`
   - `tageszeiten`: Werte `morgen`, `mittag`, `abend`, `nacht`
   - `staerke`: Ganzzahl 0–5 (0 = kein Kopfweh, 5 = sehr stark)
-  - `orte`: Werte `links`, `rechts`, `stirn`, `nacken`, `ganzer-kopf`
-  - `medikamente`: nur Einträge mit `anzahl` ≥ 1 (max. 20)
-  - `notiz`: String, getrimmt
-- `medikamente`: Liste `{ id, name, dosis, art, aktiv }`
-  - `id`: String `m…` (zufällig), `dosis`: Freitext (z. B. «400 mg»)
-  - `art`: `schmerzmittel` (einfaches Schmerzmittel) oder `triptan` (Triptan/Kombipräparat)
-  - `aktiv`: `false` = ausgeblendet. Medikamente werden nie gelöscht, nur ausgeblendet.
+  - `orte`: Werte `ganzer-kopf`, `links`, `rechts`, `stirn`, `nacken`
 - `einstellungen`: Objekt, u. a. `letztesBackup` (ISO-Zeitstempel), `installiert` (ISO-Zeitstempel erster Start)
 
-Neue Felder nur optional ergänzen; alte Daten und Backups müssen ladbar bleiben.
+Historie: In v1 gab es zusätzlich den Key `medikamente` und in Einträgen `medikamente:[{id, anzahl}]` und `notiz`. Auf Wunsch des Nutzers (14.12.2026, «endgültig löschen») entfernt `migriereV2()` beim Start beides dauerhaft. Neue Felder nur optional ergänzen; alte Daten und Backups müssen ladbar bleiben.
 
 ## Backup-Format
-JSON: `{ app: "kopfweh", version: 1, exportiert: ISO, eintraege, medikamente, einstellungen }`.
-Import prüft `app` und `version`, validiert jeden Eintrag (Datumsschlüssel, Stärke 0–5, Tageszeiten-Array), zählt übersprungene und fragt vor dem Überschreiben. Export übers Teilen-Menü (`navigator.share({ files })`), Rückfall Download.
+JSON: `{ app: "kopfweh", version: 2, exportiert: ISO, eintraege, einstellungen }`.
+Import akzeptiert Version 1 und 2 (bei Version 1 werden Medikamente/Notizen verworfen), validiert jeden Eintrag (Datumsschlüssel, Stärke 0–5, Tageszeiten-Array), zählt übersprungene und fragt vor dem Überschreiben. Export übers Teilen-Menü (`navigator.share({ files })`), Rückfall Download.
 
 ## Fachregeln
-- Höchstens ein Eintrag pro Tag. Datum auf einen Tag mit Eintrag ändern → bestehender Eintrag öffnet sich. Kein Datum in der Zukunft.
-- Pflicht: Datum, Stärke, Tageszeit (mind. eine) – Tageszeit ist **auch bei Stärke 0 Pflicht** (Entscheid Nutzer 14.12.2026).
-- Optional: Ort, Medikamente (+/–, Tipp auf Namen schaltet 0↔1), Notiz.
-- Monatszahlen: Kopfwehtage = Stärke ≥ 1; Ø Stärke = Durchschnitt über die Kopfwehtage; Medikamententage = Tage mit mind. einem Medikament.
-- Hinweis möglicher Übergebrauch (Hinweis, keine Diagnose): ≥ 10 Tage/Monat mit Triptan/Kombipräparat oder ≥ 15 Tage/Monat mit einfachem Schmerzmittel.
+- Höchstens ein Eintrag pro Tag. Datum auf einen Tag mit Eintrag ändern → bestehender Eintrag öffnet sich. Kein Datum in der Zukunft. Knopf «Heute» rechts vom Datum springt auf heute.
+- Reihenfolge im Formular: Datum, Tageszeit, Stärke, Ort.
+- Pflicht: Datum, Tageszeit (mind. eine), Stärke – Tageszeit ist **auch bei Stärke 0 Pflicht** (Entscheid Nutzer 14.12.2026).
+- Ort optional, zwei Zeilen: oben ganzer Kopf · Links · Rechts, unten Stirn · Nacken.
+- Monatszahlen: Kopfwehtage = Stärke ≥ 1; Ø Stärke = Durchschnitt über die Kopfwehtage.
 - Backup-Erinnerung beim Start: letztes Backup (oder, falls nie, erster Start) älter als 60 Tage und mind. ein Eintrag vorhanden. «Später» blendet sie bis zum nächsten Start aus.
-- PDF-Bericht: Zeitraum aktueller Monat (1. bis heute), letzte 3 Monate (1. des vorletzten Monats bis heute) oder frei. Inhalt: Kopf, Monatszahlen je Monat (inkl. Tage Triptan/Schmerzmittel), Übergebrauch-Hinweise, verwendete Medikamente, Tabelle pro erfasstem Tag. Eigener PDF-Writer (Helvetica/WinAnsi), Ausgabe übers Teilen-Menü.
+- PDF-Bericht: Zeitraum aktueller Monat (1. bis heute), letzte 3 Monate (1. des vorletzten Monats bis heute) oder frei. Inhalt: Kopf, Monatszahlen je Monat (erfasste Tage, Kopfwehtage, Tage ohne Kopfweh, Ø Stärke), Tabelle pro erfasstem Tag (Datum, Tageszeit, Stärke, Ort). Eigener PDF-Writer (Helvetica/WinAnsi), Ausgabe übers Teilen-Menü.
 - Navigation unten: Kalender · Erfassen · Einstellungen. Start in «Erfassen» mit heute.
 
-## Bewusst nicht in V1 (nicht ohne Auftrag einbauen)
-Begleitsymptome und Auslöser, Uhrzeit/Dauer/Aura, Wetter, Apple Health, Push-Mitteilungen, Konto/Cloud/Sync, CSV-Export.
+## Bewusst entfernt / nicht einbauen (nur mit Auftrag)
+- Medikamente (Liste, Erfassung, Medikamententage, Übergebrauch-Hinweis) und Notiz: in v2 auf Wunsch des Nutzers komplett entfernt.
+- Begleitsymptome und Auslöser, Uhrzeit/Dauer/Aura, Wetter, Apple Health, Push-Mitteilungen, Konto/Cloud/Sync, CSV-Export.
 
 ## iOS-Erkenntnisse
 - Layout nach Rezept: Kopf-/Fusszeile `position:fixed`, Höhe per JS gemessen (`--topbar-h`, `--tabbar-h`), Body scrollt; Sheets auf `visualViewport`.
