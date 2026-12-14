@@ -61,18 +61,11 @@ h2{font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--m
 
 .datumzeile{display:flex; align-items:center; gap:10px;}
 .datumzeile input{flex:0 0 auto; min-width:160px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:44px;}
-.datumzeile .wt{color:var(--muted);}
+.datumzeile .chip{min-height:44px;}
+#f-wochentag{color:var(--muted); font-size:14px; margin:6px 2px 0;}
+.ortzeilen{display:flex; flex-direction:column; gap:8px;}
 .status{font-size:13px; color:var(--accent); margin:6px 2px 0;}
 
-.medliste{display:flex; flex-direction:column; gap:8px;}
-.medrow{display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:6px 6px 6px 12px;}
-.medrow.an{border-color:var(--accent); background:var(--accent-soft);}
-.medrow .medname{flex:1; text-align:left; border:0; background:none; padding:6px 0; min-height:40px;}
-.medrow .medname small{color:var(--muted); margin-left:4px;}
-.stepper{display:flex; align-items:center; gap:4px;}
-.stepper button{width:40px; height:40px; border-radius:10px; border:1px solid var(--line); background:var(--surface); font-size:22px; line-height:1;}
-.stepper output{min-width:26px; text-align:center; font-weight:700; font-size:17px;}
-textarea{width:100%; min-height:84px; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); resize:vertical;}
 input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:44px;}
 
 .btn{display:block; width:100%; border:0; border-radius:12px; padding:14px; font-size:17px; font-weight:600; background:var(--accent); color:#fff; min-height:50px;}
@@ -85,13 +78,10 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 .monatsnav strong{font-size:19px;}
 .monatsnav button{width:44px; height:44px; border-radius:12px; border:1px solid var(--line); background:var(--surface); font-size:22px;}
 .monatsnav button:disabled{opacity:.35;}
-.zahlen{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;}
+.zahlen{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px;}
 .zahl{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:10px 8px; text-align:center;}
 .zahl b{display:block; font-size:24px; line-height:1.15;}
 .zahl span{font-size:12px; color:var(--muted);}
-.hinweis{background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:12px; padding:10px 12px; font-size:14px; margin-bottom:12px;}
-.hinweis p{margin:0 0 4px;}
-.hinweis p:last-child{margin:0;}
 
 .kal{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
 .kal .kopf{font-size:12px; color:var(--muted); text-align:center; padding:2px 0;}
@@ -99,14 +89,12 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
   align-items:center; justify-content:flex-start; padding:5px 0 0; gap:3px; position:relative; box-shadow:inset 0 0 0 1px var(--line);}
 .tag .n{font-size:14px;}
 .tag .dot{width:14px; height:14px; border-radius:50%;}
-.tag .pille{position:absolute; right:4px; top:4px; width:9px; height:5px; border-radius:3px; background:var(--text); opacity:.75;}
 .tag.heute{box-shadow:inset 0 0 0 2px var(--accent);}
 .tag.heute .n{font-weight:700; color:var(--accent);}
 .tag.zukunft{opacity:.4;}
 .tag.leer{background:none; box-shadow:none;}
 .legende{display:flex; flex-wrap:wrap; gap:10px 14px; margin:12px 2px 0; font-size:12px; color:var(--muted); align-items:center;}
 .legende i{display:inline-block; width:11px; height:11px; border-radius:50%; vertical-align:-1px; margin-right:4px;}
-.legende .lp{display:inline-block; width:9px; height:5px; border-radius:3px; background:var(--text); opacity:.75; margin-right:4px; vertical-align:2px;}
 
 .liste{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;}
 .liste .zeile{display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; background:none;
@@ -120,9 +108,6 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 .info{font-size:14px; color:var(--muted); margin:8px 4px;}
 .version{text-align:center; color:var(--muted); font-size:13px; margin:26px 0 6px;}
 
-.segment{display:flex; gap:6px;}
-.segment button{flex:1; border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:10px 6px; font-size:14px; min-height:46px;}
-.segment button[aria-pressed="true"]{background:var(--accent); color:#fff; border-color:var(--accent);}
 .radios{display:flex; flex-direction:column; gap:8px;}
 .radios label{display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; min-height:48px;}
 .radios input{width:20px; height:20px; margin:0;}
@@ -162,28 +147,21 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
   <section class="view" id="view-erfassen">
     <div class="feld">
       <label for="f-datum">Datum</label>
-      <div class="datumzeile"><input type="date" id="f-datum"><span class="wt" id="f-wochentag"></span></div>
+      <div class="datumzeile"><input type="date" id="f-datum"><button class="chip" id="f-heute">Heute</button></div>
+      <div class="wt" id="f-wochentag"></div>
       <div class="status" id="f-status" hidden>Bestehender Eintrag – Änderungen überschreiben ihn.</div>
-    </div>
-    <div class="feld">
-      <div class="lbl">Stärke <span class="pflicht">Pflicht</span></div>
-      <div class="staerken" id="f-staerke"></div>
     </div>
     <div class="feld">
       <div class="lbl">Tageszeit <span class="pflicht">Pflicht, mehrere möglich</span></div>
       <div class="chips" id="f-tageszeit"></div>
     </div>
     <div class="feld">
+      <div class="lbl">Stärke <span class="pflicht">Pflicht</span></div>
+      <div class="staerken" id="f-staerke"></div>
+    </div>
+    <div class="feld">
       <div class="lbl">Ort <span class="pflicht">optional</span></div>
-      <div class="chips" id="f-ort"></div>
-    </div>
-    <div class="feld">
-      <div class="lbl">Medikamente <span class="pflicht">optional</span></div>
-      <div class="medliste" id="f-meds"></div>
-    </div>
-    <div class="feld">
-      <label for="f-notiz">Notiz <span class="pflicht">optional</span></label>
-      <textarea id="f-notiz" rows="3" placeholder="z. B. wenig geschlafen"></textarea>
+      <div class="ortzeilen" id="f-ort"></div>
     </div>
     <div class="fehler" id="f-fehler" hidden></div>
     <button class="btn" id="f-speichern">Speichern</button>
@@ -200,9 +178,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
     <div class="zahlen">
       <div class="zahl"><b id="z-kopfweh">0</b><span>Kopfwehtage</span></div>
       <div class="zahl"><b id="z-schnitt">–</b><span>Ø Stärke</span></div>
-      <div class="zahl"><b id="z-medi">0</b><span>Medikamententage</span></div>
     </div>
-    <div class="hinweis" id="k-hinweis" hidden></div>
     <div class="kal" id="k-grid"></div>
     <div class="legende" id="k-legende"></div>
     <h2>Bericht</h2>
@@ -211,12 +187,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 
   <!-- Einstellungen -->
   <section class="view" id="view-einstellungen" hidden>
-    <h2 style="margin-top:4px">Medikamente</h2>
-    <div class="liste" id="e-medliste"></div>
-    <button class="btn sek" id="e-med-neu" style="margin-top:10px">+ Medikament hinzufügen</button>
-    <p class="info">Ausgeblendete Medikamente erscheinen nicht mehr beim Erfassen, bleiben in alten Einträgen aber sichtbar.</p>
-
-    <h2>Datensicherung</h2>
+    <h2 style="margin-top:4px">Datensicherung</h2>
     <div class="card">
       <div>Letztes Backup: <strong id="e-letztes">noch keines</strong></div>
       <p class="info" style="margin:6px 0 12px">Die Daten liegen nur auf diesem Gerät. Wird die App vom Home-Bildschirm gelöscht, sind sie weg. Backup z. B. in «Dateien» sichern.</p>
@@ -237,21 +208,6 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
   <button id="nav-erfassen" data-view="erfassen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>Erfassen</button>
   <button id="nav-einstellungen" data-view="einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</button>
 </nav>
-
-<!-- Medikament bearbeiten -->
-<div class="sheet" id="sheet-med" hidden>
-  <div class="sheet-head"><button id="m-abbrechen">Abbrechen</button><h3 id="m-titel">Medikament</h3><button id="m-speichern"><b>Sichern</b></button></div>
-  <div class="sheet-body">
-    <div class="feld"><label for="m-name">Name</label><input type="text" id="m-name" autocomplete="off" placeholder="z. B. Ibuprofen"></div>
-    <div class="feld"><label for="m-dosis">Dosis</label><input type="text" id="m-dosis" autocomplete="off" placeholder="z. B. 400 mg"></div>
-    <div class="feld"><div class="lbl">Art</div>
-      <div class="segment"><button id="m-art-s" data-art="schmerzmittel">Einfaches Schmerzmittel</button><button id="m-art-t" data-art="triptan">Triptan / Kombipräparat</button></div>
-      <p class="hilfe">Wird für den Hinweis auf möglichen Übergebrauch gebraucht.</p>
-    </div>
-    <div class="fehler" id="m-fehler" hidden></div>
-    <button class="btn gefahr" id="m-aktiv" hidden>Ausblenden</button>
-  </div>
-</div>
 
 <!-- Bericht -->
 <div class="sheet" id="sheet-bericht" hidden>
@@ -287,7 +243,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 
 <script>
 'use strict';
-/* ===== Speicher (Datenmodell fix: DB kopfweh-db, Store kv, Keys eintraege / medikamente / einstellungen) ===== */
+/* ===== Speicher (DB kopfweh-db, Store kv, Keys eintraege / einstellungen; Key medikamente seit v2 entfernt) ===== */
 const IDB_NAME = 'kopfweh-db', IDB_STORE = 'kv';
 const idbPromise = new Promise((resolve, reject) => {
   const req = indexedDB.open(IDB_NAME, 1);
@@ -302,26 +258,30 @@ const Storage = {
   async set(key, value){ try{ const db = await idbPromise; return await new Promise((res, rej) => {
     const r = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(value, key);
     r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
-  }catch(e){ console.error('Storage set', e); return false; } }
+  }catch(e){ console.error('Storage set', e); return false; } },
+  async del(key){ try{ const db = await idbPromise; return await new Promise((res, rej) => {
+    const r = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).delete(key);
+    r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
+  }catch(e){ console.error('Storage del', e); return false; } }
 };
 
 /* ===== Konstanten ===== */
 const TAGESZEITEN = [['morgen','Morgen'],['mittag','Mittag'],['abend','Abend'],['nacht','Nacht']];
-const ORTE = [['links','links'],['rechts','rechts'],['stirn','Stirn'],['nacken','Nacken'],['ganzer-kopf','ganzer Kopf']];
+/* Reihenfolge = Anzeige: obere Zeile ganzer Kopf, Links, Rechts; untere Zeile Stirn, Nacken */
+const ORTE = [['ganzer-kopf','ganzer Kopf'],['links','Links'],['rechts','Rechts'],['stirn','Stirn'],['nacken','Nacken']];
+const ORT_ZEILEN = [['ganzer-kopf','links','rechts'],['stirn','nacken']];
 const STAERKE_TEXT = ['kein','leicht','','mittel','','sehr stark'];
 const STAERKE_FARBE = ['#4FA97A','#B8CF4A','#F2C94C','#F2994A','#E2603B','#B8322A'];
-const ARTEN = { schmerzmittel:'Einfaches Schmerzmittel', triptan:'Triptan / Kombipräparat' };
-const GRENZE_TRIPTAN = 10, GRENZE_SCHMERZMITTEL = 15, BACKUP_TAGE = 60;
+const BACKUP_TAGE = 60, BACKUP_VERSION = 2;
 const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const WT_LANG = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const WT_KURZ = ['So','Mo','Di','Mi','Do','Fr','Sa'];
 const TZ_LABEL = Object.fromEntries(TAGESZEITEN), ORT_LABEL = Object.fromEntries(ORTE);
 
 /* ===== Zustand ===== */
-let eintraege = {}, medikamente = [], einstellungen = {};
+let eintraege = {}, einstellungen = {};
 let form = null;
 let monat = null;
-let medEdit = null;
 let bannerWeg = false;
 
 const $ = id => document.getElementById(id);
@@ -340,31 +300,20 @@ function tageZwischen(a, b){ return Math.round((parseIso(b) - parseIso(a)) / 864
 /* ===== Hilfen ===== */
 let toastTimer = null;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('an'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('an'), 2200); }
-function medById(id){ return medikamente.find(m => m.id === id); }
-function medText(id){ const m = medById(id); if (!m) return 'unbekanntes Medikament'; return m.name + (m.dosis ? ' ' + m.dosis : ''); }
-function neueId(){ return 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+/* Eintrag auf das Datenmodell v2 reduzieren: { tageszeiten[], staerke, orte[] } (Medikamente/Notiz entfernt) */
+function bereinige(e){
+  return { tageszeiten: TAGESZEITEN.map(t => t[0]).filter(k => (e.tageszeiten || []).includes(k)), staerke: e.staerke,
+    orte: ORTE.map(o => o[0]).filter(k => Array.isArray(e.orte) && e.orte.includes(k)) };
+}
 
 /* ===== Statistik ===== */
 function zahlenFuer(von, bis){
   const tage = Object.keys(eintraege).filter(d => d >= von && d <= bis).sort();
-  let kopfweh = 0, summe = 0, medi = 0, triptan = 0, schmerz = 0;
-  for (const d of tage){
-    const e = eintraege[d];
-    if (e.staerke >= 1){ kopfweh++; summe += e.staerke; }
-    const meds = (e.medikamente || []).filter(x => x.anzahl > 0);
-    if (meds.length) medi++;
-    if (meds.some(x => (medById(x.id) || {}).art === 'triptan')) triptan++;
-    if (meds.some(x => (medById(x.id) || {}).art === 'schmerzmittel')) schmerz++;
-  }
-  return { erfasst: tage.length, kopfweh, schnitt: kopfweh ? summe / kopfweh : null, medi, triptan, schmerz, tage };
+  let kopfweh = 0, summe = 0;
+  for (const d of tage){ const e = eintraege[d]; if (e.staerke >= 1){ kopfweh++; summe += e.staerke; } }
+  return { erfasst: tage.length, kopfweh, schnitt: kopfweh ? summe / kopfweh : null, tage };
 }
 function monatGrenzen(y, m){ return [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))]; }
-function uebergebrauchTexte(z){
-  const t = [];
-  if (z.triptan >= GRENZE_TRIPTAN) t.push(`An ${z.triptan} Tagen Triptan/Kombipräparat (Richtwert: ab ${GRENZE_TRIPTAN} Tagen pro Monat).`);
-  if (z.schmerz >= GRENZE_SCHMERZMITTEL) t.push(`An ${z.schmerz} Tagen einfaches Schmerzmittel (Richtwert: ab ${GRENZE_SCHMERZMITTEL} Tagen pro Monat).`);
-  return t;
-}
 
 /* ===== Navigation ===== */
 const TITEL = { kalender:'Kalender', erfassen:'Erfassen', einstellungen:'Einstellungen' };
@@ -391,9 +340,7 @@ document.querySelectorAll('nav.tabbar button').forEach(b => b.addEventListener('
 function ladeFormular(datum){
   const e = eintraege[datum];
   form = { datum, tageszeiten: e ? [...e.tageszeiten] : [], staerke: e ? e.staerke : null,
-    orte: e ? [...(e.orte || [])] : [], meds: {}, notiz: e ? (e.notiz || '') : '', bestehend: !!e };
-  if (e) (e.medikamente || []).forEach(x => { form.meds[x.id] = x.anzahl; });
-  $('f-notiz').value = form.notiz;
+    orte: e ? [...(e.orte || [])] : [], bestehend: !!e };
   $('f-fehler').hidden = true;
   renderFormular();
 }
@@ -401,32 +348,17 @@ function renderFormular(){
   $('f-datum').value = form.datum;
   $('f-datum').max = heute();
   const d = parseIso(form.datum);
-  $('f-wochentag').textContent = (form.datum === heute() ? 'heute, ' : '') + WT_LANG[d.getDay()];
+  const istHeute = form.datum === heute();
+  $('f-wochentag').textContent = (istHeute ? 'Heute, ' : '') + WT_LANG[d.getDay()] + ', ' + fmt(form.datum);
+  $('f-heute').setAttribute('aria-pressed', istHeute);
   $('f-status').hidden = !form.bestehend;
   $('f-loeschen').hidden = !form.bestehend;
+  $('f-tageszeit').innerHTML = TAGESZEITEN.map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${form.tageszeiten.includes(k)}">${l}</button>`).join('');
   $('f-staerke').innerHTML = STAERKE_FARBE.map((f, i) => {
     const an = form.staerke === i;
     return `<button class="st" data-v="${i}" aria-pressed="${an}" style="${an ? 'background:' + f : ''}"><b>${i}</b><span>${STAERKE_TEXT[i] || '&nbsp;'}</span></button>`;
   }).join('');
-  $('f-tageszeit').innerHTML = TAGESZEITEN.map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${form.tageszeiten.includes(k)}">${l}</button>`).join('');
-  $('f-ort').innerHTML = ORTE.map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${form.orte.includes(k)}">${l}</button>`).join('');
-  renderFormMeds();
-}
-function renderFormMeds(){
-  const sichtbar = medikamente.filter(m => m.aktiv !== false || (form.meds[m.id] || 0) > 0);
-  const unbekannt = Object.keys(form.meds).filter(id => !medById(id) && form.meds[id] > 0);
-  if (!sichtbar.length && !unbekannt.length){
-    $('f-meds').innerHTML = '<div class="leerhinweis card">Noch keine Medikamente erfasst. <button class="chip" id="f-meds-anlegen" style="margin-top:8px">In den Einstellungen anlegen</button></div>';
-    $('f-meds-anlegen').addEventListener('click', () => zeige('einstellungen'));
-    return;
-  }
-  const zeile = (id, name, dosis, aus) => {
-    const n = form.meds[id] || 0;
-    return `<div class="medrow${n ? ' an' : ''}" data-id="${esc(id)}"><button class="medname">${esc(name)}<small>${esc(dosis || '')}${aus ? ' (ausgeblendet)' : ''}</small></button>
-      <div class="stepper"><button data-d="-1" aria-label="weniger">−</button><output>${n}</output><button data-d="1" aria-label="mehr">+</button></div></div>`;
-  };
-  $('f-meds').innerHTML = sichtbar.map(m => zeile(m.id, m.name, m.dosis, m.aktiv === false)).join('')
-    + unbekannt.map(id => zeile(id, 'unbekanntes Medikament', '', false)).join('');
+  $('f-ort').innerHTML = ORT_ZEILEN.map(z => '<div class="chips">' + z.map(k => `<button class="chip" data-k="${k}" aria-pressed="${form.orte.includes(k)}">${ORT_LABEL[k]}</button>`).join('') + '</div>').join('');
 }
 $('f-staerke').addEventListener('click', e => {
   const b = e.target.closest('.st'); if (!b) return;
@@ -441,39 +373,24 @@ $('f-ort').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   toggleIn(form.orte, b.dataset.k); b.setAttribute('aria-pressed', form.orte.includes(b.dataset.k));
 });
-$('f-meds').addEventListener('click', e => {
-  const row = e.target.closest('.medrow'); if (!row) return;
-  const id = row.dataset.id, alt = form.meds[id] || 0;
-  let neu = alt;
-  const step = e.target.closest('[data-d]');
-  if (step) neu = Math.max(0, Math.min(20, alt + Number(step.dataset.d)));
-  else if (e.target.closest('.medname')) neu = alt ? 0 : 1;
-  if (neu) form.meds[id] = neu; else delete form.meds[id];
-  row.querySelector('output').textContent = neu;
-  row.classList.toggle('an', neu > 0);
-});
-$('f-notiz').addEventListener('input', () => { form.notiz = $('f-notiz').value; });
-$('f-datum').addEventListener('change', () => {
-  const v = $('f-datum').value;
-  if (!v){ $('f-datum').value = form.datum; return; }
+function wechsleDatum(v){
   if (v > heute()){ toast('Ein Datum in der Zukunft ist nicht möglich.'); $('f-datum').value = form.datum; return; }
   if (v === form.datum) return;
   if (eintraege[v]){ ladeFormular(v); toast('Bestehender Eintrag geöffnet'); }
   else if (form.bestehend) ladeFormular(v);
   else { form.datum = v; renderFormular(); }
+}
+$('f-datum').addEventListener('change', () => {
+  const v = $('f-datum').value;
+  if (!v){ $('f-datum').value = form.datum; return; }
+  wechsleDatum(v);
 });
+$('f-heute').addEventListener('click', () => wechsleDatum(heute()));
 function fehler(t){ const el = $('f-fehler'); el.textContent = t; el.hidden = false; }
 $('f-speichern').addEventListener('click', async () => {
-  if (form.staerke === null) return fehler('Bitte die Stärke wählen.');
   if (!form.tageszeiten.length) return fehler('Bitte mindestens eine Tageszeit wählen.');
-  const ordTz = TAGESZEITEN.map(t => t[0]), ordOrt = ORTE.map(o => o[0]);
-  const eintrag = {
-    tageszeiten: ordTz.filter(k => form.tageszeiten.includes(k)),
-    staerke: form.staerke,
-    orte: ordOrt.filter(k => form.orte.includes(k)),
-    medikamente: Object.keys(form.meds).filter(id => form.meds[id] > 0).map(id => ({ id, anzahl: form.meds[id] })),
-    notiz: (form.notiz || '').trim()
-  };
+  if (form.staerke === null) return fehler('Bitte die Stärke wählen.');
+  const eintrag = bereinige(form);
   const neu = Object.assign({}, eintraege, { [form.datum]: eintrag });
   if (!(await Storage.set('eintraege', neu))) return fehler('Speichern fehlgeschlagen. Bitte nochmals versuchen.');
   eintraege = neu;
@@ -500,12 +417,6 @@ function renderKalender(){
   const z = zahlenFuer(von, bis);
   $('z-kopfweh').textContent = z.kopfweh;
   $('z-schnitt').textContent = z.schnitt === null ? '–' : zahl(z.schnitt, 1);
-  $('z-medi').textContent = z.medi;
-  const texte = uebergebrauchTexte(z);
-  $('k-hinweis').hidden = !texte.length;
-  if (texte.length) $('k-hinweis').innerHTML = '<p><strong>Hinweis auf möglichen Medikamentenübergebrauch</strong></p>'
-    + texte.map(t => `<p>${esc(t)}</p>`).join('')
-    + '<p>Häufige Einnahme kann selbst Kopfweh begünstigen. Das ist keine Diagnose – bitte mit der Ärztin oder dem Arzt besprechen.</p>';
   const h = heute();
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
   const anzahl = new Date(y, m + 1, 0).getDate();
@@ -514,9 +425,8 @@ function renderKalender(){
   for (let d = 1; d <= anzahl; d++){
     const key = iso(new Date(y, m, d)), e = eintraege[key];
     const cls = ['tag']; if (key === h) cls.push('heute'); if (key > h) cls.push('zukunft');
-    const medi = e && (e.medikamente || []).some(x => x.anzahl > 0);
     html += `<button class="${cls.join(' ')}" data-d="${key}"${key > h ? ' disabled' : ''} aria-label="${fmt(key)}${e ? ', Stärke ' + e.staerke : ''}">`
-      + `<span class="n">${d}</span>${e ? `<span class="dot" style="background:${STAERKE_FARBE[e.staerke]}"></span>` : ''}${medi ? '<span class="pille"></span>' : ''}</button>`;
+      + `<span class="n">${d}</span>${e ? `<span class="dot" style="background:${STAERKE_FARBE[e.staerke]}"></span>` : ''}</button>`;
   }
   $('k-grid').innerHTML = html;
 }
@@ -526,53 +436,12 @@ $('k-grid').addEventListener('click', e => {
 });
 $('k-zurueck').addEventListener('click', () => { monat = monat.m === 0 ? { y: monat.y - 1, m: 11 } : { y: monat.y, m: monat.m - 1 }; renderKalender(); });
 $('k-vor').addEventListener('click', () => { monat = monat.m === 11 ? { y: monat.y + 1, m: 0 } : { y: monat.y, m: monat.m + 1 }; renderKalender(); });
-$('k-legende').innerHTML = STAERKE_FARBE.map((f, i) => `<span><i style="background:${f}"></i>${i}</span>`).join('') + '<span><span class="lp"></span>Medikament</span>';
+$('k-legende').innerHTML = STAERKE_FARBE.map((f, i) => `<span><i style="background:${f}"></i>${i}</span>`).join('');
 
-/* ===== Einstellungen: Medikamente ===== */
+/* ===== Einstellungen ===== */
 function renderEinstellungen(){
-  const aktiv = medikamente.filter(m => m.aktiv !== false), aus = medikamente.filter(m => m.aktiv === false);
-  const zeile = m => `<button class="zeile${m.aktiv === false ? ' aus' : ''}" data-id="${esc(m.id)}"><span class="t">${esc(m.name)}${m.dosis ? ' · ' + esc(m.dosis) : ''}<small>${ARTEN[m.art] || ''}${m.aktiv === false ? ' · ausgeblendet' : ''}</small></span><span class="chev">›</span></button>`;
-  $('e-medliste').innerHTML = medikamente.length ? aktiv.map(zeile).join('') + aus.map(zeile).join('') : '<div class="leerhinweis">Noch keine Medikamente.</div>';
   $('e-letztes').textContent = einstellungen.letztesBackup ? fmt(einstellungen.letztesBackup) : 'noch keines';
 }
-function setArt(art){ medEdit.art = art; $('m-art-s').setAttribute('aria-pressed', art === 'schmerzmittel'); $('m-art-t').setAttribute('aria-pressed', art === 'triptan'); }
-function oeffneMed(id){
-  const m = id ? medById(id) : null;
-  medEdit = m ? Object.assign({}, m) : { id: null, name: '', dosis: '', art: 'schmerzmittel', aktiv: true };
-  $('m-titel').textContent = m ? 'Medikament bearbeiten' : 'Neues Medikament';
-  $('m-name').value = medEdit.name; $('m-dosis').value = medEdit.dosis || '';
-  setArt(medEdit.art);
-  $('m-aktiv').hidden = !m;
-  $('m-aktiv').textContent = m && m.aktiv === false ? 'Wieder einblenden' : 'Ausblenden';
-  $('m-aktiv').className = 'btn ' + (m && m.aktiv === false ? 'sek' : 'gefahr');
-  $('m-fehler').hidden = true;
-  openSheet('sheet-med');
-  if (!m) $('m-name').focus();
-}
-$('e-med-neu').addEventListener('click', () => oeffneMed(null));
-$('e-medliste').addEventListener('click', e => { const b = e.target.closest('.zeile'); if (b) oeffneMed(b.dataset.id); });
-$('m-art-s').addEventListener('click', () => setArt('schmerzmittel'));
-$('m-art-t').addEventListener('click', () => setArt('triptan'));
-$('m-abbrechen').addEventListener('click', () => closeSheet('sheet-med'));
-async function speichereMeds(neu){
-  if (!(await Storage.set('medikamente', neu))){ const f = $('m-fehler'); f.textContent = 'Speichern fehlgeschlagen.'; f.hidden = false; return false; }
-  medikamente = neu; return true;
-}
-$('m-speichern').addEventListener('click', async () => {
-  const name = $('m-name').value.trim();
-  if (!name){ const f = $('m-fehler'); f.textContent = 'Bitte einen Namen eingeben.'; f.hidden = false; return; }
-  const m = { id: medEdit.id || neueId(), name, dosis: $('m-dosis').value.trim(), art: medEdit.art, aktiv: medEdit.aktiv !== false };
-  const neu = medEdit.id ? medikamente.map(x => x.id === m.id ? m : x) : medikamente.concat([m]);
-  if (!(await speichereMeds(neu))) return;
-  closeSheet('sheet-med'); renderEinstellungen(); if (form) renderFormMeds(); toast('Medikament gesichert');
-});
-$('m-aktiv').addEventListener('click', async () => {
-  if (!medEdit.id) return;
-  const neu = medikamente.map(x => x.id === medEdit.id ? Object.assign({}, x, { aktiv: x.aktiv === false }) : x);
-  if (!(await speichereMeds(neu))) return;
-  closeSheet('sheet-med'); renderEinstellungen(); if (form) renderFormMeds();
-  toast(medById(medEdit.id).aktiv ? 'Wieder eingeblendet' : 'Ausgeblendet');
-});
 
 /* ===== Teilen ===== */
 let wartendeDatei = null;
@@ -602,7 +471,7 @@ $('t-schliessen').addEventListener('click', () => closeSheet('sheet-teilen'));
 /* ===== Backup ===== */
 function backupDatei(){
   const jetzt = new Date().toISOString();
-  const daten = { app: 'kopfweh', version: 1, exportiert: jetzt, eintraege, medikamente,
+  const daten = { app: 'kopfweh', version: BACKUP_VERSION, exportiert: jetzt, eintraege,
     einstellungen: Object.assign({}, einstellungen, { letztesBackup: jetzt }) };
   return new File([JSON.stringify(daten, null, 1)], 'kopfweh-backup-' + heute() + '.json', { type: 'application/json' });
 }
@@ -623,29 +492,26 @@ $('e-datei').addEventListener('change', async () => {
   let daten;
   try { daten = JSON.parse(await file.text()); } catch (e){ alert('Die Datei ist kein gültiges Backup (kein JSON).'); return; }
   if (!daten || daten.app !== 'kopfweh' || typeof daten.eintraege !== 'object' || daten.eintraege === null){ alert('Die Datei ist kein Backup des Kopfweh-Tagebuchs.'); return; }
-  if (daten.version !== 1){ alert('Unbekannte Backup-Version (' + daten.version + '). Bitte die App aktualisieren.'); return; }
+  if (daten.version !== 1 && daten.version !== BACKUP_VERSION){ alert('Unbekannte Backup-Version (' + daten.version + '). Bitte die App aktualisieren.'); return; }
+  /* Version 1 enthielt Medikamente und Notizen: diese werden beim Laden verworfen. */
   const neuE = {}; let uebersprungen = 0;
   for (const [d, e] of Object.entries(daten.eintraege)){
     const gueltig = /^\d{4}-\d{2}-\d{2}$/.test(d) && e && Number.isInteger(e.staerke) && e.staerke >= 0 && e.staerke <= 5 && Array.isArray(e.tageszeiten);
     if (!gueltig){ uebersprungen++; continue; }
-    neuE[d] = { tageszeiten: e.tageszeiten.filter(k => TZ_LABEL[k]), staerke: e.staerke,
-      orte: Array.isArray(e.orte) ? e.orte.filter(k => ORT_LABEL[k]) : [],
-      medikamente: Array.isArray(e.medikamente) ? e.medikamente.filter(x => x && x.id && x.anzahl > 0).map(x => ({ id: String(x.id), anzahl: Math.min(20, Math.round(Number(x.anzahl))) })) : [],
-      notiz: typeof e.notiz === 'string' ? e.notiz : '' };
+    neuE[d] = bereinige(e);
   }
-  const neuM = Array.isArray(daten.medikamente) ? daten.medikamente.filter(m => m && m.id && m.name).map(m => ({
-    id: String(m.id), name: String(m.name), dosis: m.dosis ? String(m.dosis) : '', art: m.art === 'triptan' ? 'triptan' : 'schmerzmittel', aktiv: m.aktiv !== false })) : [];
   const anzE = Object.keys(neuE).length;
-  const frage = `Backup vom ${fmt(daten.exportiert || '')} laden?\n\n${anzE} Einträge, ${neuM.length} Medikamente`
+  const frage = `Backup vom ${fmt(daten.exportiert || '')} laden?\n\n${anzE} Einträge`
     + (uebersprungen ? `\n${uebersprungen} ungültige Einträge werden übersprungen.` : '')
-    + `\n\nDie aktuellen Daten auf diesem Gerät (${Object.keys(eintraege).length} Einträge, ${medikamente.length} Medikamente) werden überschrieben.`;
+    + (daten.version === 1 ? '\nMedikamente und Notizen aus diesem älteren Backup werden nicht übernommen.' : '')
+    + `\n\nDie aktuellen Daten auf diesem Gerät (${Object.keys(eintraege).length} Einträge) werden überschrieben.`;
   if (!confirm(frage)) return;
   const neuS = Object.assign({}, daten.einstellungen && typeof daten.einstellungen === 'object' ? daten.einstellungen : {});
   if (!neuS.letztesBackup && daten.exportiert) neuS.letztesBackup = daten.exportiert;
   if (!neuS.installiert) neuS.installiert = einstellungen.installiert || new Date().toISOString();
-  const ok = (await Storage.set('eintraege', neuE)) && (await Storage.set('medikamente', neuM)) && (await Storage.set('einstellungen', neuS));
+  const ok = (await Storage.set('eintraege', neuE)) && (await Storage.set('einstellungen', neuS));
   if (!ok){ alert('Import fehlgeschlagen.'); return; }
-  eintraege = neuE; medikamente = neuM; einstellungen = neuS;
+  eintraege = neuE; einstellungen = neuS;
   renderEinstellungen(); pruefeBackup();
   toast('Backup geladen: ' + anzE + ' Einträge');
 });
@@ -833,38 +699,18 @@ function erstelleBericht(von, bis){
   let d = parseIso(von); d = new Date(d.getFullYear(), d.getMonth(), 1);
   const ende = parseIso(bis);
   while (d <= ende){ monate.push({ y: d.getFullYear(), m: d.getMonth() }); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
-  const hinweise = [];
   const zeilenM = monate.map(({ y, m }) => {
     let [a, b] = monatGrenzen(y, m); const teil = a < von || b > bis;
     if (a < von) a = von; if (b > bis) b = bis;
     const z = zahlenFuer(a, b);
-    uebergebrauchTexte(z).forEach(t => hinweise.push(`${MONATE[m]} ${y}: ${t}`));
     return [MONATE[m] + ' ' + y + (teil ? ` (${fmt(a).slice(0, 6)}–${fmt(b).slice(0, 6)})` : ''), String(z.erfasst), String(z.kopfweh),
-      z.schnitt === null ? '–' : zahl(z.schnitt, 1), String(z.medi), String(z.triptan), String(z.schmerz)];
+      String(z.erfasst - z.kopfweh), z.schnitt === null ? '–' : zahl(z.schnitt, 1)];
   });
   doc.tabelle([
-    { t: 'Monat', w: 125 }, { t: 'Erfasste Tage', w: 58, rechts: true }, { t: 'Kopfweh-\ntage', w: 58, rechts: true },
-    { t: 'Ø Stärke', w: 52, rechts: true }, { t: 'Medikamen-\ntentage', w: 70, rechts: true },
-    { t: 'Tage Triptan / Kombi', w: 72, rechts: true }, { t: 'Tage einf. Schmerzmittel', w: 80.28, rechts: true }
+    { t: 'Monat', w: 175 }, { t: 'Erfasste Tage', w: 85, rechts: true }, { t: 'Kopfwehtage', w: 85, rechts: true },
+    { t: 'Tage ohne Kopfweh', w: 90, rechts: true }, { t: 'Ø Stärke', w: 80.28, rechts: true }
   ], zeilenM, 9);
   doc.y -= 8;
-  if (hinweise.length){
-    doc.absatz('Hinweis auf möglichen Medikamentenübergebrauch (keine Diagnose):', 9, true, '#8A5A00', 1);
-    hinweise.forEach(h => doc.absatz('• ' + h, 9, false, '#8A5A00', 1));
-    doc.y -= 6;
-  }
-
-  // Medikamentenliste
-  const benutzt = new Set();
-  Object.keys(eintraege).filter(t => t >= von && t <= bis).forEach(t => (eintraege[t].medikamente || []).forEach(x => benutzt.add(x.id)));
-  if (benutzt.size){
-    doc.platz(50); doc.y -= 4;
-    doc.text(doc.rand, doc.y - 12, 'Medikamente im Zeitraum', 13, true); doc.y -= 22;
-    doc.tabelle([{ t: 'Medikament', w: 200 }, { t: 'Dosis', w: 120 }, { t: 'Art', w: 195.28 }],
-      [...benutzt].map(id => { const m = medById(id); return m ? [m.name, m.dosis || '', ARTEN[m.art] || ''] : ['unbekanntes Medikament', '', '']; }), 9);
-    doc.y -= 8;
-  }
-
   // Tagestabelle
   doc.platz(60); doc.y -= 4;
   doc.text(doc.rand, doc.y - 12, 'Einträge pro Tag', 13, true); doc.y -= 22;
@@ -878,15 +724,12 @@ function erstelleBericht(von, bis){
       WT_KURZ[dt.getDay()] + ' ' + fmt(t),
       (e.tageszeiten || []).map(k => TZ_LABEL[k] || k).join(', '),
       { t: String(e.staerke), farbe: STAERKE_FARBE[e.staerke] },
-      (e.orte || []).map(k => ORT_LABEL[k] || k).join(', '),
-      (e.medikamente || []).filter(x => x.anzahl > 0).map(x => x.anzahl + '× ' + medText(x.id)).join('\n'),
-      e.notiz || ''
+      (e.orte || []).map(k => ORT_LABEL[k] || k).join(', ')
     ]);
   }
   if (!tage.length) doc.absatz('Keine Einträge im gewählten Zeitraum.', 10, false, '#6B7280');
   else doc.tabelle([
-    { t: 'Datum', w: 68 }, { t: 'Tageszeit', w: 72 }, { t: 'Stärke', w: 38 }, { t: 'Ort', w: 72 },
-    { t: 'Medikamente', w: 132 }, { t: 'Notiz', w: 133.28 }
+    { t: 'Datum', w: 110 }, { t: 'Tageszeit', w: 175 }, { t: 'Stärke', w: 60 }, { t: 'Ort', w: 170.28 }
   ], zeilenT, 8.5);
 
   const bytes = doc.bytes('Kopfweh-Tagebuch ' + fmt(von) + ' – ' + fmt(bis), `Kopfweh-Tagebuch · ${fmt(von)} – ${fmt(bis)} · erstellt ${fmt(erstellt)}`);
@@ -953,11 +796,21 @@ async function zeigeVersion(){
   } catch (e){ /* ohne Cache keine Anzeige */ }
 }
 
+/* ===== Migration v2: Medikamente und Notizen endgültig löschen (Entscheid Nutzer 14.12.2026) ===== */
+async function migriereV2(){
+  const alteMeds = await Storage.get('medikamente');
+  const betroffen = Object.keys(eintraege).filter(d => 'medikamente' in eintraege[d] || 'notiz' in eintraege[d]);
+  if (alteMeds === null && !betroffen.length) return;
+  const neu = {};
+  for (const [d, e] of Object.entries(eintraege)) neu[d] = bereinige(e);
+  if (await Storage.set('eintraege', neu)){ eintraege = neu; if (alteMeds !== null) await Storage.del('medikamente'); }
+}
+
 /* ===== Start ===== */
 async function start(){
   eintraege = (await Storage.get('eintraege')) || {};
-  medikamente = (await Storage.get('medikamente')) || [];
   einstellungen = (await Storage.get('einstellungen')) || {};
+  await migriereV2();
   if (!einstellungen.installiert){ einstellungen = Object.assign({}, einstellungen, { installiert: new Date().toISOString() }); await Storage.set('einstellungen', einstellungen); }
   const h = new Date(); monat = { y: h.getFullYear(), m: h.getMonth() };
   ladeFormular(heute());
