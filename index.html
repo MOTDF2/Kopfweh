@@ -89,6 +89,8 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
   align-items:center; justify-content:flex-start; padding:5px 0 0; gap:3px; position:relative; box-shadow:inset 0 0 0 1px var(--line);}
 .tag .n{font-size:14px;}
 .tag .dot{width:14px; height:14px; border-radius:50%;}
+.tag .anz{position:absolute; right:4px; top:3px; font-size:10px; font-weight:700; color:var(--muted);}
+.stpunkt{flex:0 0 auto; width:32px; height:32px; border-radius:50%; color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center;}
 .tag.heute{box-shadow:inset 0 0 0 2px var(--accent);}
 .tag.heute .n{font-weight:700; color:var(--accent);}
 .tag.zukunft{opacity:.4;}
@@ -209,6 +211,16 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
   <button id="nav-einstellungen" data-view="einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</button>
 </nav>
 
+<!-- Tagesansicht -->
+<div class="sheet" id="sheet-tag" hidden>
+  <div class="sheet-head"><button id="tag-schliessen">Schliessen</button><h3 id="tag-titel">Tag</h3><span style="width:70px"></span></div>
+  <div class="sheet-body">
+    <p class="info" id="tag-info"></p>
+    <div class="liste" id="tag-liste"></div>
+    <button class="btn" id="tag-neu" style="margin-top:14px">+ Weiteren Eintrag hinzufügen</button>
+  </div>
+</div>
+
 <!-- Bericht -->
 <div class="sheet" id="sheet-bericht" hidden>
   <div class="sheet-head"><button id="r-schliessen">Schliessen</button><h3>PDF-Bericht</h3><span style="width:70px"></span></div>
@@ -243,7 +255,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 
 <script>
 'use strict';
-/* ===== Speicher (DB kopfweh-db, Store kv, Keys eintraege / einstellungen; Key medikamente seit v2 entfernt) ===== */
+/* ===== Speicher (DB kopfweh-db, Store kv, Keys eintraege / einstellungen; eintraege seit v3: Datum -> Liste) ===== */
 const IDB_NAME = 'kopfweh-db', IDB_STORE = 'kv';
 const idbPromise = new Promise((resolve, reject) => {
   const req = indexedDB.open(IDB_NAME, 1);
@@ -272,7 +284,7 @@ const ORTE = [['ganzer-kopf','ganzer Kopf'],['links','Links'],['rechts','Rechts'
 const ORT_ZEILEN = [['ganzer-kopf','links','rechts'],['stirn','nacken']];
 const STAERKE_TEXT = ['kein','leicht','','mittel','','sehr stark'];
 const STAERKE_FARBE = ['#4FA97A','#B8CF4A','#F2C94C','#F2994A','#E2603B','#B8322A'];
-const BACKUP_TAGE = 60, BACKUP_VERSION = 2;
+const BACKUP_TAGE = 60, BACKUP_VERSION = 3;
 const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const WT_LANG = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const WT_KURZ = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -300,18 +312,37 @@ function tageZwischen(a, b){ return Math.round((parseIso(b) - parseIso(a)) / 864
 /* ===== Hilfen ===== */
 let toastTimer = null;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('an'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('an'), 2200); }
-/* Eintrag auf das Datenmodell v2 reduzieren: { tageszeiten[], staerke, orte[] } (Medikamente/Notiz entfernt) */
+function neueId(){ return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+/* Einzelnen Eintrag auf das Datenmodell v3 bringen: { id, tageszeiten[], staerke, orte[] } (Medikamente/Notiz seit v2 entfernt) */
 function bereinige(e){
-  return { tageszeiten: TAGESZEITEN.map(t => t[0]).filter(k => (e.tageszeiten || []).includes(k)), staerke: e.staerke,
+  return { id: typeof e.id === 'string' && e.id ? e.id : neueId(),
+    tageszeiten: TAGESZEITEN.map(t => t[0]).filter(k => (e.tageszeiten || []).includes(k)), staerke: e.staerke,
     orte: ORTE.map(o => o[0]).filter(k => Array.isArray(e.orte) && e.orte.includes(k)) };
 }
+function gueltigerEintrag(e){ return !!e && Number.isInteger(e.staerke) && e.staerke >= 0 && e.staerke <= 5 && Array.isArray(e.tageszeiten); }
+/* Wert eines Datums (v1/v2: Objekt, v3: Liste) als bereinigte, sortierte Liste; ungültige werden gezählt */
+function normTag(wert, zaehler){
+  const liste = Array.isArray(wert) ? wert : [wert];
+  const ok = [];
+  for (const e of liste){ if (gueltigerEintrag(e)) ok.push(bereinige(e)); else if (zaehler) zaehler.n++; }
+  return sortiereTag(ok);
+}
+const TZ_ORD = Object.fromEntries(TAGESZEITEN.map((t, i) => [t[0], i]));
+function sortiereTag(liste){
+  const rang = e => e.tageszeiten.length ? Math.min(...e.tageszeiten.map(k => TZ_ORD[k])) : 9;
+  return liste.map((e, i) => [e, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map(x => x[0]);
+}
+function eintraegeAm(d){ return eintraege[d] || []; }
+/* Tageswert = höchste Stärke des Tages (Entscheid Nutzer 14.12.2026) */
+function tagesWert(d){ const l = eintraegeAm(d); return l.length ? Math.max(...l.map(e => e.staerke)) : null; }
+function anzahlEintraege(){ return Object.values(eintraege).reduce((a, l) => a + l.length, 0); }
 
 /* ===== Statistik ===== */
 function zahlenFuer(von, bis){
-  const tage = Object.keys(eintraege).filter(d => d >= von && d <= bis).sort();
-  let kopfweh = 0, summe = 0;
-  for (const d of tage){ const e = eintraege[d]; if (e.staerke >= 1){ kopfweh++; summe += e.staerke; } }
-  return { erfasst: tage.length, kopfweh, schnitt: kopfweh ? summe / kopfweh : null, tage };
+  const tage = Object.keys(eintraege).filter(d => d >= von && d <= bis && eintraege[d].length).sort();
+  let kopfweh = 0, summe = 0, n = 0;
+  for (const d of tage){ n += eintraege[d].length; const w = tagesWert(d); if (w >= 1){ kopfweh++; summe += w; } }
+  return { erfasst: tage.length, eintraege: n, kopfweh, schnitt: kopfweh ? summe / kopfweh : null, tage };
 }
 function monatGrenzen(y, m){ return [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))]; }
 
@@ -332,15 +363,16 @@ function zeige(view){
 }
 document.querySelectorAll('nav.tabbar button').forEach(b => b.addEventListener('click', () => {
   const v = b.dataset.view;
-  if (v === 'erfassen') ladeFormular(heute());
+  if (v === 'erfassen') ladeFormular(heute(), null);
   zeige(v);
 }));
 
 /* ===== Erfassen ===== */
-function ladeFormular(datum){
-  const e = eintraege[datum];
-  form = { datum, tageszeiten: e ? [...e.tageszeiten] : [], staerke: e ? e.staerke : null,
-    orte: e ? [...(e.orte || [])] : [], bestehend: !!e };
+/* id = null: neuer Eintrag. altDatum: Datum, unter dem ein bestehender Eintrag gespeichert ist. */
+function ladeFormular(datum, id){
+  const e = id ? eintraegeAm(datum).find(x => x.id === id) : null;
+  form = { datum, id: e ? e.id : null, altDatum: e ? datum : null, tageszeiten: e ? [...e.tageszeiten] : [],
+    staerke: e ? e.staerke : null, orte: e ? [...e.orte] : [] };
   $('f-fehler').hidden = true;
   renderFormular();
 }
@@ -351,8 +383,11 @@ function renderFormular(){
   const istHeute = form.datum === heute();
   $('f-wochentag').textContent = (istHeute ? 'Heute, ' : '') + WT_LANG[d.getDay()] + ', ' + fmt(form.datum);
   $('f-heute').setAttribute('aria-pressed', istHeute);
-  $('f-status').hidden = !form.bestehend;
-  $('f-loeschen').hidden = !form.bestehend;
+  const andere = eintraegeAm(form.datum).filter(e => e.id !== form.id).length;
+  $('f-status').textContent = (form.id ? 'Eintrag bearbeiten.' : 'Neuer Eintrag.')
+    + (andere ? ` An diesem Tag gibt es ${form.id ? 'noch ' : 'schon '}${andere} ${andere === 1 ? 'weiteren Eintrag' : 'weitere Einträge'}.` : '');
+  $('f-status').hidden = !form.id && !andere;
+  $('f-loeschen').hidden = !form.id;
   $('f-tageszeit').innerHTML = TAGESZEITEN.map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${form.tageszeiten.includes(k)}">${l}</button>`).join('');
   $('f-staerke').innerHTML = STAERKE_FARBE.map((f, i) => {
     const an = form.staerke === i;
@@ -376,9 +411,7 @@ $('f-ort').addEventListener('click', e => {
 function wechsleDatum(v){
   if (v > heute()){ toast('Ein Datum in der Zukunft ist nicht möglich.'); $('f-datum').value = form.datum; return; }
   if (v === form.datum) return;
-  if (eintraege[v]){ ladeFormular(v); toast('Bestehender Eintrag geöffnet'); }
-  else if (form.bestehend) ladeFormular(v);
-  else { form.datum = v; renderFormular(); }
+  form.datum = v; renderFormular();
 }
 $('f-datum').addEventListener('change', () => {
   const v = $('f-datum').value;
@@ -390,21 +423,29 @@ function fehler(t){ const el = $('f-fehler'); el.textContent = t; el.hidden = fa
 $('f-speichern').addEventListener('click', async () => {
   if (!form.tageszeiten.length) return fehler('Bitte mindestens eine Tageszeit wählen.');
   if (form.staerke === null) return fehler('Bitte die Stärke wählen.');
-  const eintrag = bereinige(form);
-  const neu = Object.assign({}, eintraege, { [form.datum]: eintrag });
+  const eintrag = bereinige({ id: form.id, tageszeiten: form.tageszeiten, staerke: form.staerke, orte: form.orte });
+  const neu = Object.assign({}, eintraege);
+  if (form.altDatum){
+    neu[form.altDatum] = eintraegeAm(form.altDatum).filter(e => e.id !== eintrag.id);
+    if (!neu[form.altDatum].length) delete neu[form.altDatum];
+  }
+  neu[form.datum] = sortiereTag((neu[form.datum] || []).filter(e => e.id !== eintrag.id).concat([eintrag]));
   if (!(await Storage.set('eintraege', neu))) return fehler('Speichern fehlgeschlagen. Bitte nochmals versuchen.');
   eintraege = neu;
   const d = parseIso(form.datum);
   monat = { y: d.getFullYear(), m: d.getMonth() };
   toast('Gespeichert: ' + fmt(form.datum));
-  form.bestehend = true;
+  form.id = eintrag.id; form.altDatum = form.datum;
   zeige('kalender');
 });
 $('f-loeschen').addEventListener('click', async () => {
-  if (!confirm('Eintrag vom ' + fmt(form.datum) + ' löschen?')) return;
-  const neu = Object.assign({}, eintraege); delete neu[form.datum];
+  if (!form.id) return;
+  if (!confirm('Diesen Eintrag vom ' + fmt(form.altDatum) + ' löschen?')) return;
+  const neu = Object.assign({}, eintraege);
+  neu[form.altDatum] = eintraegeAm(form.altDatum).filter(e => e.id !== form.id);
+  if (!neu[form.altDatum].length) delete neu[form.altDatum];
   if (!(await Storage.set('eintraege', neu))) return fehler('Löschen fehlgeschlagen.');
-  eintraege = neu; toast('Eintrag gelöscht'); ladeFormular(form.datum);
+  eintraege = neu; toast('Eintrag gelöscht'); ladeFormular(form.altDatum);
 });
 
 /* ===== Kalender ===== */
@@ -423,17 +464,36 @@ function renderKalender(){
   let html = ['Mo','Di','Mi','Do','Fr','Sa','So'].map(t => `<div class="kopf">${t}</div>`).join('');
   for (let i = 0; i < offset; i++) html += '<div class="tag leer"></div>';
   for (let d = 1; d <= anzahl; d++){
-    const key = iso(new Date(y, m, d)), e = eintraege[key];
+    const key = iso(new Date(y, m, d)), w = tagesWert(key), n = eintraegeAm(key).length;
     const cls = ['tag']; if (key === h) cls.push('heute'); if (key > h) cls.push('zukunft');
-    html += `<button class="${cls.join(' ')}" data-d="${key}"${key > h ? ' disabled' : ''} aria-label="${fmt(key)}${e ? ', Stärke ' + e.staerke : ''}">`
-      + `<span class="n">${d}</span>${e ? `<span class="dot" style="background:${STAERKE_FARBE[e.staerke]}"></span>` : ''}</button>`;
+    html += `<button class="${cls.join(' ')}" data-d="${key}"${key > h ? ' disabled' : ''} aria-label="${fmt(key)}${n ? ', höchste Stärke ' + w + ', ' + n + (n === 1 ? ' Eintrag' : ' Einträge') : ''}">`
+      + `<span class="n">${d}</span>${n ? `<span class="dot" style="background:${STAERKE_FARBE[w]}"></span>` : ''}${n > 1 ? `<span class="anz">${n}</span>` : ''}</button>`;
   }
   $('k-grid').innerHTML = html;
 }
 $('k-grid').addEventListener('click', e => {
   const b = e.target.closest('.tag[data-d]'); if (!b || b.disabled) return;
-  ladeFormular(b.dataset.d); zeige('erfassen');
+  const d = b.dataset.d;
+  if (!eintraegeAm(d).length){ ladeFormular(d, null); zeige('erfassen'); return; }
+  oeffneTag(d);
 });
+/* Tagesansicht: alle Einträge eines Tages */
+let tagOffen = null;
+function oeffneTag(d){
+  tagOffen = d;
+  const dt = parseIso(d), l = eintraegeAm(d);
+  $('tag-titel').textContent = WT_LANG[dt.getDay()] + ', ' + fmt(d);
+  $('tag-info').textContent = l.length > 1 ? `${l.length} Einträge, höchste Stärke ${tagesWert(d)}` : '1 Eintrag';
+  $('tag-liste').innerHTML = l.map(e => `<button class="zeile" data-id="${esc(e.id)}"><span class="stpunkt" style="background:${STAERKE_FARBE[e.staerke]}">${e.staerke}</span>`
+    + `<span class="t">${e.tageszeiten.map(k => TZ_LABEL[k]).join(', ')}<small>${e.orte.length ? e.orte.map(k => ORT_LABEL[k]).join(', ') : 'kein Ort angegeben'}</small></span><span class="chev">›</span></button>`).join('');
+  openSheet('sheet-tag');
+}
+$('tag-liste').addEventListener('click', e => {
+  const b = e.target.closest('.zeile'); if (!b) return;
+  closeSheet('sheet-tag'); ladeFormular(tagOffen, b.dataset.id); zeige('erfassen');
+});
+$('tag-neu').addEventListener('click', () => { closeSheet('sheet-tag'); ladeFormular(tagOffen, null); zeige('erfassen'); });
+$('tag-schliessen').addEventListener('click', () => closeSheet('sheet-tag'));
 $('k-zurueck').addEventListener('click', () => { monat = monat.m === 0 ? { y: monat.y - 1, m: 11 } : { y: monat.y, m: monat.m - 1 }; renderKalender(); });
 $('k-vor').addEventListener('click', () => { monat = monat.m === 11 ? { y: monat.y + 1, m: 0 } : { y: monat.y, m: monat.m + 1 }; renderKalender(); });
 $('k-legende').innerHTML = STAERKE_FARBE.map((f, i) => `<span><i style="background:${f}"></i>${i}</span>`).join('');
@@ -492,19 +552,20 @@ $('e-datei').addEventListener('change', async () => {
   let daten;
   try { daten = JSON.parse(await file.text()); } catch (e){ alert('Die Datei ist kein gültiges Backup (kein JSON).'); return; }
   if (!daten || daten.app !== 'kopfweh' || typeof daten.eintraege !== 'object' || daten.eintraege === null){ alert('Die Datei ist kein Backup des Kopfweh-Tagebuchs.'); return; }
-  if (daten.version !== 1 && daten.version !== BACKUP_VERSION){ alert('Unbekannte Backup-Version (' + daten.version + '). Bitte die App aktualisieren.'); return; }
-  /* Version 1 enthielt Medikamente und Notizen: diese werden beim Laden verworfen. */
-  const neuE = {}; let uebersprungen = 0;
-  for (const [d, e] of Object.entries(daten.eintraege)){
-    const gueltig = /^\d{4}-\d{2}-\d{2}$/.test(d) && e && Number.isInteger(e.staerke) && e.staerke >= 0 && e.staerke <= 5 && Array.isArray(e.tageszeiten);
-    if (!gueltig){ uebersprungen++; continue; }
-    neuE[d] = bereinige(e);
+  if (![1, 2, BACKUP_VERSION].includes(daten.version)){ alert('Unbekannte Backup-Version (' + daten.version + '). Bitte die App aktualisieren.'); return; }
+  /* Version 1/2: ein Eintrag (Objekt) pro Datum, Version 3: Liste. Medikamente und Notizen (v1) werden verworfen. */
+  const neuE = {}; const zaehler = { n: 0 };
+  for (const [d, wert] of Object.entries(daten.eintraege)){
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)){ zaehler.n += Array.isArray(wert) ? wert.length : 1; continue; }
+    const l = normTag(wert, zaehler);
+    if (l.length) neuE[d] = l;
   }
-  const anzE = Object.keys(neuE).length;
+  const uebersprungen = zaehler.n;
+  const anzE = Object.values(neuE).reduce((a, l) => a + l.length, 0);
   const frage = `Backup vom ${fmt(daten.exportiert || '')} laden?\n\n${anzE} Einträge`
     + (uebersprungen ? `\n${uebersprungen} ungültige Einträge werden übersprungen.` : '')
     + (daten.version === 1 ? '\nMedikamente und Notizen aus diesem älteren Backup werden nicht übernommen.' : '')
-    + `\n\nDie aktuellen Daten auf diesem Gerät (${Object.keys(eintraege).length} Einträge) werden überschrieben.`;
+    + `\n\nDie aktuellen Daten auf diesem Gerät (${anzahlEintraege()} Einträge) werden überschrieben.`;
   if (!confirm(frage)) return;
   const neuS = Object.assign({}, daten.einstellungen && typeof daten.einstellungen === 'object' ? daten.einstellungen : {});
   if (!neuS.letztesBackup && daten.exportiert) neuS.letztesBackup = daten.exportiert;
@@ -518,7 +579,7 @@ $('e-datei').addEventListener('change', async () => {
 function pruefeBackup(){
   const basis = einstellungen.letztesBackup || einstellungen.installiert;
   const alt = basis ? tageZwischen(lokal(basis), heute()) : 0;
-  const faellig = !bannerWeg && alt > BACKUP_TAGE && Object.keys(eintraege).length > 0;
+  const faellig = !bannerWeg && alt > BACKUP_TAGE && anzahlEintraege() > 0;
   $('backup-banner-text').textContent = einstellungen.letztesBackup
     ? `Das letzte Backup ist vom ${fmt(einstellungen.letztesBackup)} (vor ${alt} Tagen). Jetzt sichern?`
     : `Es gibt noch kein Backup. Die Daten liegen nur auf diesem Gerät. Jetzt sichern?`;
@@ -669,7 +730,7 @@ function aktualisiereBerichtInfo(){
   $('r-fehler').hidden = true;
   const [von, bis] = berichtZeitraum();
   if (!von || !bis || von > bis){ $('r-info').textContent = 'Bitte gültigen Zeitraum wählen.'; return; }
-  const n = Object.keys(eintraege).filter(d => d >= von && d <= bis).length;
+  const n = zahlenFuer(von, bis).eintraege;
   $('r-info').textContent = `${fmt(von)} – ${fmt(bis)}: ${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
 }
 function oeffneBericht(){
@@ -690,7 +751,7 @@ function erstelleBericht(von, bis){
   doc.text(doc.rand, doc.y, `Zeitraum: ${fmt(von)} – ${fmt(bis)}`, 11, false); doc.y -= 15;
   doc.text(doc.rand, doc.y, `Erstellt am ${fmt(erstellt)}`, 9.5, false, '#6B7280'); doc.y -= 10;
   doc.linie(doc.rand, doc.y, doc.B - doc.rand, doc.y, '#3B6EA8', 1); doc.y -= 8;
-  doc.absatz('Stärke: 0 = kein Kopfweh, 1 = leicht, 3 = mittel, 5 = sehr stark. Kopfwehtage = Tage mit Stärke 1 oder mehr; Ø Stärke bezieht sich auf die Kopfwehtage. Nur erfasste Tage sind aufgeführt.', 8.5, false, '#6B7280', 10);
+  doc.absatz('Stärke: 0 = kein Kopfweh, 1 = leicht, 3 = mittel, 5 = sehr stark. Pro Tag sind mehrere Einträge möglich; für die Monatszahlen zählt die höchste Stärke des Tages. Kopfwehtage = Tage mit Stärke 1 oder mehr; Ø Stärke bezieht sich auf die Kopfwehtage. Nur erfasste Tage sind aufgeführt.', 8.5, false, '#6B7280', 10);
 
   // Monatszahlen
   doc.platz(60); doc.y -= 4;
@@ -703,24 +764,24 @@ function erstelleBericht(von, bis){
     let [a, b] = monatGrenzen(y, m); const teil = a < von || b > bis;
     if (a < von) a = von; if (b > bis) b = bis;
     const z = zahlenFuer(a, b);
-    return [MONATE[m] + ' ' + y + (teil ? ` (${fmt(a).slice(0, 6)}–${fmt(b).slice(0, 6)})` : ''), String(z.erfasst), String(z.kopfweh),
+    return [MONATE[m] + ' ' + y + (teil ? ` (${fmt(a).slice(0, 6)}–${fmt(b).slice(0, 6)})` : ''), String(z.erfasst), String(z.eintraege), String(z.kopfweh),
       String(z.erfasst - z.kopfweh), z.schnitt === null ? '–' : zahl(z.schnitt, 1)];
   });
   doc.tabelle([
-    { t: 'Monat', w: 175 }, { t: 'Erfasste Tage', w: 85, rechts: true }, { t: 'Kopfwehtage', w: 85, rechts: true },
-    { t: 'Tage ohne Kopfweh', w: 90, rechts: true }, { t: 'Ø Stärke', w: 80.28, rechts: true }
+    { t: 'Monat', w: 155 }, { t: 'Erfasste Tage', w: 72, rechts: true }, { t: 'Einträge', w: 62, rechts: true }, { t: 'Kopfwehtage', w: 75, rechts: true },
+    { t: 'Tage ohne Kopfweh', w: 80, rechts: true }, { t: 'Ø Stärke', w: 71.28, rechts: true }
   ], zeilenM, 9);
   doc.y -= 8;
   // Tagestabelle
   doc.platz(60); doc.y -= 4;
-  doc.text(doc.rand, doc.y - 12, 'Einträge pro Tag', 13, true); doc.y -= 22;
-  const tage = Object.keys(eintraege).filter(t => t >= von && t <= bis).sort();
+  doc.text(doc.rand, doc.y - 12, 'Einträge', 13, true); doc.y -= 22;
+  const tage = zahlenFuer(von, bis).tage;
   const zeilenT = []; let letzterMonat = '';
   for (const t of tage){
-    const e = eintraege[t], dt = parseIso(t);
+    const dt = parseIso(t);
     const mk = MONATE[dt.getMonth()] + ' ' + dt.getFullYear();
     if (mk !== letzterMonat){ zeilenT.push({ trenner: mk }); letzterMonat = mk; }
-    zeilenT.push([
+    for (const e of eintraegeAm(t)) zeilenT.push([
       WT_KURZ[dt.getDay()] + ' ' + fmt(t),
       (e.tageszeiten || []).map(k => TZ_LABEL[k] || k).join(', '),
       { t: String(e.staerke), farbe: STAERKE_FARBE[e.staerke] },
@@ -796,24 +857,26 @@ async function zeigeVersion(){
   } catch (e){ /* ohne Cache keine Anzeige */ }
 }
 
-/* ===== Migration v2: Medikamente und Notizen endgültig löschen (Entscheid Nutzer 14.12.2026) ===== */
-async function migriereV2(){
+/* ===== Migration beim Start =====
+   v2: Medikamente und Notizen endgültig löschen (Entscheid Nutzer 14.12.2026).
+   v3: ein Eintrag pro Datum (Objekt) -> Liste von Einträgen mit id, ohne Datenverlust. */
+async function migriere(){
   const alteMeds = await Storage.get('medikamente');
-  const betroffen = Object.keys(eintraege).filter(d => 'medikamente' in eintraege[d] || 'notiz' in eintraege[d]);
-  if (alteMeds === null && !betroffen.length) return;
   const neu = {};
-  for (const [d, e] of Object.entries(eintraege)) neu[d] = bereinige(e);
-  if (await Storage.set('eintraege', neu)){ eintraege = neu; if (alteMeds !== null) await Storage.del('medikamente'); }
+  for (const [d, wert] of Object.entries(eintraege)){ const l = normTag(wert); if (l.length) neu[d] = l; }
+  const geaendert = Object.entries(eintraege).some(([d, wert]) => !Array.isArray(wert) || JSON.stringify(wert) !== JSON.stringify(neu[d]));
+  if (geaendert){ if (!(await Storage.set('eintraege', neu))) return; eintraege = neu; }
+  if (alteMeds !== null) await Storage.del('medikamente');
 }
 
 /* ===== Start ===== */
 async function start(){
   eintraege = (await Storage.get('eintraege')) || {};
   einstellungen = (await Storage.get('einstellungen')) || {};
-  await migriereV2();
+  await migriere();
   if (!einstellungen.installiert){ einstellungen = Object.assign({}, einstellungen, { installiert: new Date().toISOString() }); await Storage.set('einstellungen', einstellungen); }
   const h = new Date(); monat = { y: h.getFullYear(), m: h.getMonth() };
-  ladeFormular(heute());
+  ladeFormular(heute(), null);
   zeige('erfassen');
   pruefeBackup();
   measureBars();
