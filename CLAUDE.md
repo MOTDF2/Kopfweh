@@ -3,8 +3,8 @@
 Privates Kopfweh-Tagebuch fürs iPhone als Offline-PWA. Ein Eintrag pro Tag, in unter 15 Sekunden erfasst. Daten nur auf dem Gerät (IndexedDB), kein Konto, keine Cloud. PDF-Bericht für den Arzt, JSON-Backup.
 Gebaut nach dem Skill «app-handy-offline» (iOS-Layout-Rezept, Service Worker, Prüfskript). Sprache: Deutsch (Schweiz, «ss»), Datum TT.MM.JJJJ.
 
-- Hosting: GitHub Pages, https://motdf2.github.io/kopfweh/ (Settings → Pages → main / root)
-- Repository: MOTDF2/kopfweh (öffentlich, Pages im Gratis-Plan)
+- Hosting: GitHub Pages, https://motdf2.github.io/Kopfweh/ (Settings → Pages → main / root)
+- Repository: MOTDF2/Kopfweh (öffentlich, Pages im Gratis-Plan)
 
 ## Dateien
 | Datei | Zweck |
@@ -22,7 +22,7 @@ Gebaut nach dem Skill «app-handy-offline» (iOS-Layout-Rezept, Service Worker, 
 4. Diese Datei nachführen.
 
 ## Git-Ablauf
-Aktuellen `main` holen → eigener Branch → Commit (deutsch, kurz, mit Version) → Pull Request gegen `main` per REST (`gh api repos/MOTDF2/kopfweh/pulls …`) → nach grünem Test selbst mergen. Pages veröffentlicht automatisch.
+Aktuellen `main` holen → eigener Branch → Commit (deutsch, kurz, mit Version) → Pull Request gegen `main` per REST (`gh api repos/MOTDF2/Kopfweh/pulls …`) → nach grünem Test selbst mergen. Pages veröffentlicht automatisch.
 
 ## Datenmodell (FIX – nie ändern)
 IndexedDB `kopfweh-db`, Version 1, Object Store `kv` (Key-Value). Keys:
