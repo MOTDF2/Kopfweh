@@ -29,12 +29,12 @@ IndexedDB `kopfweh-db`, Version 1, Object Store `kv` (Key-Value). Keys:
 - `eintraege`: Objekt `{ "JJJJ-MM-TT": [ { id, tageszeiten[], staerke, orte[] }, … ] }` – mehrere Einträge pro Tag (seit v3)
   - `id`: String `e…` (zufällig), eindeutig
   - Liste je Tag sortiert nach früheste Tageszeit, sonst Erfassungsreihenfolge; leere Tage werden entfernt
-  - `tageszeiten`: Werte `morgen`, `mittag`, `abend`, `nacht`
+  - `tageszeiten`: Array mit **genau einem** Wert (seit v4): `morgen`, `mittag`, `abend`, `nacht`
   - `staerke`: Ganzzahl 0–5 (0 = kein Kopfweh, 5 = sehr stark)
-  - `orte`: Werte `ganzer-kopf`, `links`, `rechts`, `stirn`, `nacken`
+  - `orte`: Werte `ganzer-kopf`, `links`, `rechts`, `vorne`, `hinten` (seit v4; früher `stirn` → `vorne`, `nacken` → `hinten`)
 - `einstellungen`: Objekt, u. a. `letztesBackup` (ISO-Zeitstempel), `installiert` (ISO-Zeitstempel erster Start)
 
-Historie: v1 hatte zusätzlich den Key `medikamente` und in Einträgen `medikamente:[{id, anzahl}]` und `notiz` (in v2 auf Wunsch des Nutzers endgültig gelöscht). v1/v2 hatten genau ein Eintrag-Objekt pro Datum; v3 speichert eine Liste. `migriere()` beim Start bringt alte Daten ohne Verlust auf v3 (Objekt → Liste mit id) und löscht einen allfälligen Key `medikamente`. Neue Felder nur optional ergänzen; alte Daten und Backups müssen ladbar bleiben.
+Historie: v1 hatte zusätzlich den Key `medikamente` und in Einträgen `medikamente:[{id, anzahl}]` und `notiz` (in v2 auf Wunsch des Nutzers endgültig gelöscht). v1/v2 hatten genau ein Eintrag-Objekt pro Datum; v3 speichert eine Liste. `migriere()` beim Start bringt alte Daten ohne Verlust auf v3 (Objekt → Liste mit id) und löscht einen allfälligen Key `medikamente`. v4: Orte `stirn`/`nacken` werden zu `vorne`/`hinten`; Einträge mit mehreren Tageszeiten werden in Einzeleinträge aufgeteilt (gleiche Stärke und Orte, erster Teil behält die id). Dieselbe Bereinigung gilt beim Backup-Import. Neue Felder nur optional ergänzen; alte Daten und Backups müssen ladbar bleiben.
 
 ## Backup-Format
 JSON: `{ app: "kopfweh", version: 3, exportiert: ISO, eintraege, einstellungen }`.
@@ -44,12 +44,14 @@ Import akzeptiert Version 1, 2 und 3 (v1/v2: Objekt pro Datum wird zur Liste; be
 - Mehrere Einträge pro Tag (Wunsch Nutzer 14.12.2026). Tab «Erfassen» legt immer einen neuen Eintrag für heute an. Tipp auf einen Kalendertag: ohne Einträge → neuer Eintrag für diesen Tag; mit Einträgen → Tagesansicht (Liste, Eintrag öffnen/bearbeiten/löschen, «+ Weiteren Eintrag»). Datum eines bestehenden Eintrags ändern verschiebt ihn. Kein Datum in der Zukunft. Knopf «Heute» rechts vom Datum springt auf heute.
 - Tageswert = **höchste Stärke des Tages** (Entscheid Nutzer 14.12.2026): Farbpunkt im Kalender, Kopfwehtage und Ø Stärke. Kalender zeigt bei mehr als einem Eintrag die Anzahl.
 - Reihenfolge im Formular: Datum, Tageszeit, Stärke, Ort.
-- Pflicht: Datum, Tageszeit (mind. eine), Stärke – Tageszeit ist **auch bei Stärke 0 Pflicht** (Entscheid Nutzer 14.12.2026).
-- Ort optional, zwei Zeilen: oben ganzer Kopf · Links · Rechts, unten Stirn · Nacken.
+- Pflicht: Datum, Tageszeit (genau eine, Einfachauswahl seit v4), Stärke – Tageszeit ist **auch bei Stärke 0 Pflicht** (Entscheid Nutzer 14.12.2026).
+- Ort optional, Mehrfachauswahl, zwei Zeilen: oben ganzer Kopf, unten Links · Rechts · Vorne · Hinten.
+- Reiter «Verlauf»: alle Einträge als Liste, neueste zuerst, nach Monat gruppiert; Tippen öffnet den Eintrag.
+- Knöpfe heissen «PDF-Bericht» (ohne «für den Arzt»).
 - Monatszahlen: Kopfwehtage = Tage mit Tageswert ≥ 1; Ø Stärke = Durchschnitt der Tageswerte über die Kopfwehtage.
 - Backup-Erinnerung beim Start: letztes Backup (oder, falls nie, erster Start) älter als 60 Tage und mind. ein Eintrag vorhanden. «Später» blendet sie bis zum nächsten Start aus.
 - PDF-Bericht: Zeitraum aktueller Monat (1. bis heute), letzte 3 Monate (1. des vorletzten Monats bis heute) oder frei. Inhalt: Kopf, Monatszahlen je Monat (erfasste Tage, Einträge, Kopfwehtage, Tage ohne Kopfweh, Ø Stärke), Tabelle mit einer Zeile pro Eintrag (Datum, Tageszeit, Stärke, Ort). Eigener PDF-Writer (Helvetica/WinAnsi), Ausgabe übers Teilen-Menü.
-- Navigation unten: Kalender · Erfassen · Einstellungen. Start in «Erfassen» mit heute.
+- Navigation unten: Kalender · Verlauf · Erfassen · Einstellungen. Start in «Erfassen» mit heute.
 
 ## Bewusst entfernt / nicht einbauen (nur mit Auftrag)
 - Medikamente (Liste, Erfassung, Medikamententage, Übergebrauch-Hinweis) und Notiz: in v2 auf Wunsch des Nutzers komplett entfernt.

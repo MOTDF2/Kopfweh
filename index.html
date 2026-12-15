@@ -64,6 +64,9 @@ h2{font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--m
 .datumzeile .chip{min-height:44px;}
 #f-wochentag{color:var(--muted); font-size:14px; margin:6px 2px 0;}
 .ortzeilen{display:flex; flex-direction:column; gap:8px;}
+.ortzeilen .chips.vier{display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
+.ortzeilen .chips.vier .chip{padding:9px 4px;}
+#v-liste h2:first-child{margin-top:4px;}
 .status{font-size:13px; color:var(--accent); margin:6px 2px 0;}
 
 input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:44px;}
@@ -154,7 +157,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
       <div class="status" id="f-status" hidden>Bestehender Eintrag – Änderungen überschreiben ihn.</div>
     </div>
     <div class="feld">
-      <div class="lbl">Tageszeit <span class="pflicht">Pflicht, mehrere möglich</span></div>
+      <div class="lbl">Tageszeit <span class="pflicht">Pflicht</span></div>
       <div class="chips" id="f-tageszeit"></div>
     </div>
     <div class="feld">
@@ -184,7 +187,12 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
     <div class="kal" id="k-grid"></div>
     <div class="legende" id="k-legende"></div>
     <h2>Bericht</h2>
-    <button class="btn sek" id="k-bericht">PDF-Bericht für den Arzt</button>
+    <button class="btn sek" id="k-bericht">PDF-Bericht</button>
+  </section>
+
+  <!-- Verlauf -->
+  <section class="view" id="view-verlauf" hidden>
+    <div id="v-liste"></div>
   </section>
 
   <!-- Einstellungen -->
@@ -199,7 +207,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
     </div>
 
     <h2>Bericht</h2>
-    <button class="btn sek" id="e-bericht">PDF-Bericht für den Arzt</button>
+    <button class="btn sek" id="e-bericht">PDF-Bericht</button>
 
     <div class="version" id="version">Version –</div>
   </section>
@@ -207,6 +215,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 
 <nav class="tabbar">
   <button id="nav-kalender" data-view="kalender"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Kalender</button>
+  <button id="nav-verlauf" data-view="verlauf"><svg viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.3"/><circle cx="4.8" cy="12" r="1.3"/><circle cx="4.8" cy="17.5" r="1.3"/></svg>Verlauf</button>
   <button id="nav-erfassen" data-view="erfassen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>Erfassen</button>
   <button id="nav-einstellungen" data-view="einstellungen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Einstellungen</button>
 </nav>
@@ -279,9 +288,11 @@ const Storage = {
 
 /* ===== Konstanten ===== */
 const TAGESZEITEN = [['morgen','Morgen'],['mittag','Mittag'],['abend','Abend'],['nacht','Nacht']];
-/* Reihenfolge = Anzeige: obere Zeile ganzer Kopf, Links, Rechts; untere Zeile Stirn, Nacken */
-const ORTE = [['ganzer-kopf','ganzer Kopf'],['links','Links'],['rechts','Rechts'],['stirn','Stirn'],['nacken','Nacken']];
-const ORT_ZEILEN = [['ganzer-kopf','links','rechts'],['stirn','nacken']];
+/* Reihenfolge = Anzeige: obere Zeile ganzer Kopf; untere Zeile Links, Rechts, Vorne, Hinten (seit v4) */
+const ORTE = [['ganzer-kopf','ganzer Kopf'],['links','Links'],['rechts','Rechts'],['vorne','Vorne'],['hinten','Hinten']];
+const ORT_ZEILEN = [['ganzer-kopf'],['links','rechts','vorne','hinten']];
+/* v4: alte Werte umbenennen (Stirn -> Vorne, Nacken -> Hinten) */
+const ORT_ALT = { stirn:'vorne', nacken:'hinten' };
 const STAERKE_TEXT = ['kein','leicht','','mittel','','sehr stark'];
 const STAERKE_FARBE = ['#4FA97A','#B8CF4A','#F2C94C','#F2994A','#E2603B','#B8322A'];
 const BACKUP_TAGE = 60, BACKUP_VERSION = 3;
@@ -313,18 +324,25 @@ function tageZwischen(a, b){ return Math.round((parseIso(b) - parseIso(a)) / 864
 let toastTimer = null;
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('an'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('an'), 2200); }
 function neueId(){ return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-/* Einzelnen Eintrag auf das Datenmodell v3 bringen: { id, tageszeiten[], staerke, orte[] } (Medikamente/Notiz seit v2 entfernt) */
+/* Einzelnen Eintrag auf das Datenmodell bringen: { id, tageszeiten[genau 1], staerke, orte[] } (Medikamente/Notiz seit v2 entfernt) */
 function bereinige(e){
+  const orte = (Array.isArray(e.orte) ? e.orte : []).map(k => ORT_ALT[k] || k);
   return { id: typeof e.id === 'string' && e.id ? e.id : neueId(),
     tageszeiten: TAGESZEITEN.map(t => t[0]).filter(k => (e.tageszeiten || []).includes(k)), staerke: e.staerke,
-    orte: ORTE.map(o => o[0]).filter(k => Array.isArray(e.orte) && e.orte.includes(k)) };
+    orte: ORTE.map(o => o[0]).filter(k => orte.includes(k)) };
+}
+/* Seit v4 nur noch eine Tageszeit pro Eintrag: Einträge mit mehreren Tageszeiten werden aufgeteilt
+   (gleiche Stärke und Orte, erster Teil behält die id) */
+function aufteilen(e){
+  if (e.tageszeiten.length <= 1) return [e];
+  return e.tageszeiten.map((k, i) => ({ id: i === 0 ? e.id : neueId(), tageszeiten: [k], staerke: e.staerke, orte: [...e.orte] }));
 }
 function gueltigerEintrag(e){ return !!e && Number.isInteger(e.staerke) && e.staerke >= 0 && e.staerke <= 5 && Array.isArray(e.tageszeiten); }
 /* Wert eines Datums (v1/v2: Objekt, v3: Liste) als bereinigte, sortierte Liste; ungültige werden gezählt */
 function normTag(wert, zaehler){
   const liste = Array.isArray(wert) ? wert : [wert];
   const ok = [];
-  for (const e of liste){ if (gueltigerEintrag(e)) ok.push(bereinige(e)); else if (zaehler) zaehler.n++; }
+  for (const e of liste){ if (gueltigerEintrag(e)) ok.push(...aufteilen(bereinige(e))); else if (zaehler) zaehler.n++; }
   return sortiereTag(ok);
 }
 const TZ_ORD = Object.fromEntries(TAGESZEITEN.map((t, i) => [t[0], i]));
@@ -347,7 +365,7 @@ function zahlenFuer(von, bis){
 function monatGrenzen(y, m){ return [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))]; }
 
 /* ===== Navigation ===== */
-const TITEL = { kalender:'Kalender', erfassen:'Erfassen', einstellungen:'Einstellungen' };
+const TITEL = { kalender:'Kalender', verlauf:'Verlauf', erfassen:'Erfassen', einstellungen:'Einstellungen' };
 let aktuelleView = 'erfassen';
 function zeige(view){
   aktuelleView = view;
@@ -358,6 +376,7 @@ function zeige(view){
   $('titel').textContent = TITEL[view];
   if (view === 'kalender') renderKalender();
   if (view === 'einstellungen') renderEinstellungen();
+  if (view === 'verlauf') renderVerlauf();
   window.scrollTo(0, 0);
   measureBars();
 }
@@ -393,7 +412,7 @@ function renderFormular(){
     const an = form.staerke === i;
     return `<button class="st" data-v="${i}" aria-pressed="${an}" style="${an ? 'background:' + f : ''}"><b>${i}</b><span>${STAERKE_TEXT[i] || '&nbsp;'}</span></button>`;
   }).join('');
-  $('f-ort').innerHTML = ORT_ZEILEN.map(z => '<div class="chips">' + z.map(k => `<button class="chip" data-k="${k}" aria-pressed="${form.orte.includes(k)}">${ORT_LABEL[k]}</button>`).join('') + '</div>').join('');
+  $('f-ort').innerHTML = ORT_ZEILEN.map(z => `<div class="chips${z.length === 4 ? ' vier' : ''}">` + z.map(k => `<button class="chip" data-k="${k}" aria-pressed="${form.orte.includes(k)}">${ORT_LABEL[k]}</button>`).join('') + '</div>').join('');
 }
 $('f-staerke').addEventListener('click', e => {
   const b = e.target.closest('.st'); if (!b) return;
@@ -402,7 +421,10 @@ $('f-staerke').addEventListener('click', e => {
 function toggleIn(arr, k){ const i = arr.indexOf(k); if (i >= 0) arr.splice(i, 1); else arr.push(k); }
 $('f-tageszeit').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
-  toggleIn(form.tageszeiten, b.dataset.k); b.setAttribute('aria-pressed', form.tageszeiten.includes(b.dataset.k)); $('f-fehler').hidden = true;
+  const k = b.dataset.k;
+  form.tageszeiten = form.tageszeiten.includes(k) ? [] : [k];
+  $('f-tageszeit').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', form.tageszeiten.includes(c.dataset.k)));
+  $('f-fehler').hidden = true;
 });
 $('f-ort').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -477,6 +499,32 @@ $('k-grid').addEventListener('click', e => {
   if (!eintraegeAm(d).length){ ladeFormular(d, null); zeige('erfassen'); return; }
   oeffneTag(d);
 });
+/* ===== Verlauf: alle Einträge, neueste zuerst, nach Monat gruppiert ===== */
+function eintragZeile(d, e, mitDatum){
+  const dt = parseIso(d);
+  const titel = (mitDatum ? WT_KURZ[dt.getDay()] + ' ' + fmt(d) + ' · ' : '') + e.tageszeiten.map(k => TZ_LABEL[k]).join(', ');
+  return `<button class="zeile" data-d="${d}" data-id="${esc(e.id)}"><span class="stpunkt" style="background:${STAERKE_FARBE[e.staerke]}">${e.staerke}</span>`
+    + `<span class="t">${titel}<small>${e.orte.length ? e.orte.map(k => ORT_LABEL[k]).join(', ') : 'kein Ort angegeben'}</small></span><span class="chev">›</span></button>`;
+}
+function renderVerlauf(){
+  const tage = Object.keys(eintraege).filter(d => eintraege[d].length).sort().reverse();
+  if (!tage.length){ $('v-liste').innerHTML = '<div class="liste"><div class="leerhinweis">Noch keine Einträge.</div></div>'; return; }
+  let html = '', mk = '', block = [];
+  const fertig = () => { if (block.length) html += `<h2>${mk}</h2><div class="liste">${block.join('')}</div>`; block = []; };
+  for (const d of tage){
+    const dt = parseIso(d), m = MONATE[dt.getMonth()] + ' ' + dt.getFullYear();
+    if (m !== mk){ fertig(); mk = m; }
+    const l = eintraegeAm(d);
+    for (let i = l.length - 1; i >= 0; i--) block.push(eintragZeile(d, l[i], true));
+  }
+  fertig();
+  $('v-liste').innerHTML = html;
+}
+$('v-liste').addEventListener('click', e => {
+  const b = e.target.closest('.zeile'); if (!b) return;
+  ladeFormular(b.dataset.d, b.dataset.id); zeige('erfassen');
+});
+
 /* Tagesansicht: alle Einträge eines Tages */
 let tagOffen = null;
 function oeffneTag(d){
@@ -484,8 +532,7 @@ function oeffneTag(d){
   const dt = parseIso(d), l = eintraegeAm(d);
   $('tag-titel').textContent = WT_LANG[dt.getDay()] + ', ' + fmt(d);
   $('tag-info').textContent = l.length > 1 ? `${l.length} Einträge, höchste Stärke ${tagesWert(d)}` : '1 Eintrag';
-  $('tag-liste').innerHTML = l.map(e => `<button class="zeile" data-id="${esc(e.id)}"><span class="stpunkt" style="background:${STAERKE_FARBE[e.staerke]}">${e.staerke}</span>`
-    + `<span class="t">${e.tageszeiten.map(k => TZ_LABEL[k]).join(', ')}<small>${e.orte.length ? e.orte.map(k => ORT_LABEL[k]).join(', ') : 'kein Ort angegeben'}</small></span><span class="chev">›</span></button>`).join('');
+  $('tag-liste').innerHTML = l.map(e => eintragZeile(d, e, false)).join('');
   openSheet('sheet-tag');
 }
 $('tag-liste').addEventListener('click', e => {
@@ -859,7 +906,8 @@ async function zeigeVersion(){
 
 /* ===== Migration beim Start =====
    v2: Medikamente und Notizen endgültig löschen (Entscheid Nutzer 14.12.2026).
-   v3: ein Eintrag pro Datum (Objekt) -> Liste von Einträgen mit id, ohne Datenverlust. */
+   v3: ein Eintrag pro Datum (Objekt) -> Liste von Einträgen mit id, ohne Datenverlust.
+   v4: Orte stirn/nacken -> vorne/hinten; Einträge mit mehreren Tageszeiten werden aufgeteilt. */
 async function migriere(){
   const alteMeds = await Storage.get('medikamente');
   const neu = {};
