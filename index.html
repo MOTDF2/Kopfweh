@@ -66,7 +66,17 @@ h2{font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--m
 .ortzeilen{display:flex; flex-direction:column; gap:8px;}
 .ortzeilen .chips.vier{display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
 .ortzeilen .chips.vier .chip{padding:9px 4px;}
-#v-liste h2:first-child{margin-top:4px;}
+#v-liste h2{font-size:13px; margin-top:16px;}
+.zeitwahl{margin-bottom:12px;}
+.zeitwahl .chip{flex:1; padding:9px 6px;}
+.grafik{padding:12px 10px 10px;}
+.g-titel{font-size:13px; color:var(--muted); margin:0 4px 6px;}
+#g-chart svg{display:block; width:100%; height:190px;}
+#g-chart text{font-size:10.5px; fill:var(--muted); font-family:inherit;}
+#g-chart .grid{stroke:var(--line); stroke-width:1;}
+#g-chart .hit{fill:transparent; cursor:pointer;}
+#g-chart .sel{fill:var(--accent-soft);}
+.g-tipp{font-size:14px; margin:8px 4px 0; min-height:20px;}
 .status{font-size:13px; color:var(--accent); margin:6px 2px 0;}
 
 input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:44px;}
@@ -192,6 +202,18 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 
   <!-- Verlauf -->
   <section class="view" id="view-verlauf" hidden>
+    <div class="chips zeitwahl" id="g-wahl">
+      <button class="chip" data-z="30" aria-pressed="true">30 Tage</button>
+      <button class="chip" data-z="90" aria-pressed="false">3 Monate</button>
+      <button class="chip" data-z="365" aria-pressed="false">12 Monate</button>
+    </div>
+    <div class="card grafik">
+      <div class="g-titel" id="g-titel"></div>
+      <div id="g-chart"></div>
+      <div class="g-tipp" id="g-tipp">Balken antippen für Details.</div>
+    </div>
+    <p class="info" id="g-info"></p>
+    <h2>Alle Einträge</h2>
     <div id="v-liste"></div>
   </section>
 
@@ -376,7 +398,7 @@ function zeige(view){
   $('titel').textContent = TITEL[view];
   if (view === 'kalender') renderKalender();
   if (view === 'einstellungen') renderEinstellungen();
-  if (view === 'verlauf') renderVerlauf();
+  if (view === 'verlauf'){ renderGrafik(); renderVerlauf(); }
   window.scrollTo(0, 0);
   measureBars();
 }
@@ -499,6 +521,79 @@ $('k-grid').addEventListener('click', e => {
   if (!eintraegeAm(d).length){ ladeFormular(d, null); zeige('erfassen'); return; }
   oeffneTag(d);
 });
+/* ===== Verlauf: Grafik der Stärke über die Zeit (eigenes SVG) =====
+   30 Tage / 3 Monate: ein Balken pro Tag = höchste Stärke des Tages (Stärke 0 = kurzer grüner Strich, kein Eintrag = leer).
+   12 Monate: ein Balken pro Monat = Ø Stärke der Kopfwehtage. */
+let grafikZeitraum = '30';
+const MON_KURZ = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+function grafikDaten(){
+  const h = new Date(), werte = [];
+  if (grafikZeitraum === '365'){
+    for (let i = 11; i >= 0; i--){
+      const y = h.getFullYear(), m = h.getMonth() - i, d0 = new Date(y, m, 1);
+      const [a, b] = monatGrenzen(d0.getFullYear(), d0.getMonth());
+      const z = zahlenFuer(a, b > heute() ? heute() : b);
+      const n = MONATE[d0.getMonth()] + ' ' + d0.getFullYear();
+      werte.push({ wert: z.schnitt, label: MON_KURZ[d0.getMonth()], marke: true,
+        tipp: z.erfasst ? `${n}: Ø Stärke ${z.schnitt === null ? '–' : zahl(z.schnitt, 1)} · ${z.kopfweh} Kopfwehtage · ${z.erfasst} Tage erfasst` : `${n}: keine Einträge` });
+    }
+    return werte;
+  }
+  const n = Number(grafikZeitraum);
+  for (let i = n - 1; i >= 0; i--){
+    const dt = new Date(h.getFullYear(), h.getMonth(), h.getDate() - i), d = iso(dt);
+    const w = tagesWert(d), anz = eintraegeAm(d).length;
+    const marke = n === 30 ? (i % 7 === 0) : dt.getDate() === 1;
+    const label = n === 30 ? `${dt.getDate()}.${dt.getMonth() + 1}.` : MON_KURZ[dt.getMonth()];
+    werte.push({ wert: w, label, marke, d,
+      tipp: `${WT_KURZ[dt.getDay()]} ${fmt(d)}: ` + (anz ? `höchste Stärke ${w}` + (anz > 1 ? ` · ${anz} Einträge` : '') : 'kein Eintrag') });
+  }
+  return werte;
+}
+function renderGrafik(){
+  const box = $('g-chart'), werte = grafikDaten();
+  const W = Math.max(280, box.clientWidth || 340), H = 190, L = 20, R = 14, T = 8, B = 22;
+  const pw = W - L - R, ph = H - T - B, slot = pw / werte.length;
+  const y = v => T + ph - (v / 5) * ph;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf der Kopfweh-Stärke"><rect id="g-sel" class="sel" x="0" y="${T}" width="0" height="${ph}"/>`;
+  for (let v = 0; v <= 5; v++) svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`;
+  const bw = Math.max(1.5, slot - 2), r = bw >= 6 ? 4 : 0;
+  werte.forEach((p, i) => {
+    const x = L + i * slot + (slot - bw) / 2;
+    if (p.wert !== null && p.wert !== undefined){
+      const farbe = STAERKE_FARBE[Math.round(p.wert)];
+      const top = p.wert > 0 ? y(p.wert) : y(0) - 3, hgt = y(0) - top;
+      if (r && hgt > r) svg += `<path d="M${x},${y(0)} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${y(0)} Z" fill="${farbe}"/>`;
+      else svg += `<rect x="${x}" y="${top}" width="${bw}" height="${hgt}" fill="${farbe}"/>`;
+    }
+    if (p.marke) svg += `<text x="${L + i * slot + slot / 2}" y="${H - 6}" text-anchor="middle">${p.label}</text>`;
+    svg += `<rect class="hit" data-i="${i}" x="${L + i * slot}" y="${T}" width="${slot}" height="${ph + B}"/>`;
+  });
+  box.innerHTML = svg + '</svg>';
+  box._werte = werte; box._slot = slot; box._L = L;
+  $('g-tipp').textContent = 'Balken antippen für Details.';
+  // Kopfzeile und Zusammenfassung
+  const titel = { '30':'Höchste Stärke pro Tag, letzte 30 Tage', '90':'Höchste Stärke pro Tag, letzte 3 Monate', '365':'Ø Stärke der Kopfwehtage pro Monat, letzte 12 Monate' };
+  $('g-titel').textContent = titel[grafikZeitraum];
+  const h = new Date();
+  const von = grafikZeitraum === '365' ? iso(new Date(h.getFullYear(), h.getMonth() - 11, 1)) : iso(new Date(h.getFullYear(), h.getMonth(), h.getDate() - Number(grafikZeitraum) + 1));
+  const z = zahlenFuer(von, heute());
+  $('g-info').textContent = `Im Zeitraum: ${z.kopfweh} Kopfwehtage · Ø Stärke ${z.schnitt === null ? '–' : zahl(z.schnitt, 1)} · ${z.erfasst} Tage erfasst`;
+}
+$('g-chart').addEventListener('click', e => {
+  const hit = e.target.closest('.hit'); if (!hit) return;
+  const box = $('g-chart'), i = Number(hit.dataset.i), p = box._werte[i];
+  const sel = $('g-sel'); sel.setAttribute('x', box._L + i * box._slot); sel.setAttribute('width', box._slot);
+  $('g-tipp').textContent = p.tipp;
+});
+$('g-wahl').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  grafikZeitraum = b.dataset.z;
+  $('g-wahl').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
+  renderGrafik();
+});
+window.addEventListener('resize', () => { if (aktuelleView === 'verlauf') renderGrafik(); });
+
 /* ===== Verlauf: alle Einträge, neueste zuerst, nach Monat gruppiert ===== */
 function eintragZeile(d, e, mitDatum){
   const dt = parseIso(d);

@@ -46,7 +46,7 @@ Import akzeptiert Version 1, 2 und 3 (v1/v2: Objekt pro Datum wird zur Liste; be
 - Reihenfolge im Formular: Datum, Tageszeit, Stärke, Ort.
 - Pflicht: Datum, Tageszeit (genau eine, Einfachauswahl seit v4), Stärke – Tageszeit ist **auch bei Stärke 0 Pflicht** (Entscheid Nutzer 14.12.2026).
 - Ort optional, Mehrfachauswahl, zwei Zeilen: oben ganzer Kopf, unten Links · Rechts · Vorne · Hinten.
-- Reiter «Verlauf»: alle Einträge als Liste, neueste zuerst, nach Monat gruppiert; Tippen öffnet den Eintrag.
+- Reiter «Verlauf» (v5): oben Grafik der Stärke über die Zeit als eigenes SVG (keine Bibliothek). Zeitraum 30 Tage / 3 Monate = ein Balken pro Tag (höchste Stärke, Stärke 0 = kurzer grüner Strich, kein Eintrag = leer); 12 Monate = ein Balken pro Monat (Ø Stärke der Kopfwehtage). Balken antippen zeigt Details; darunter Zusammenfassung. Unter der Grafik alle Einträge als Liste, neueste zuerst, nach Monat gruppiert; Tippen öffnet den Eintrag.
 - Knöpfe heissen «PDF-Bericht» (ohne «für den Arzt»).
 - Monatszahlen: Kopfwehtage = Tage mit Tageswert ≥ 1; Ø Stärke = Durchschnitt der Tageswerte über die Kopfwehtage.
 - Backup-Erinnerung beim Start: letztes Backup (oder, falls nie, erster Start) älter als 60 Tage und mind. ein Eintrag vorhanden. «Später» blendet sie bis zum nächsten Start aus.
