@@ -1,7 +1,7 @@
 /* Kopfweh-Tagebuch – Service Worker
    index.html/manifest/Navigationen network-first mit no-store, Icons cache-first.
    Bei JEDER Auslieferung CACHE_NAME hochzählen (die App zeigt daraus die Version an). */
-const CACHE_NAME = 'kopfweh-v4';
+const CACHE_NAME = 'kopfweh-v5';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
