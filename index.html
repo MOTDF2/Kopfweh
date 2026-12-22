@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
 <title>Kopfweh-Tagebuch</title>
+<script>/* Hell/Dunkel vor dem ersten Zeichnen setzen (Systemeinstellung), verhindert weisses Aufblitzen */
+document.documentElement.dataset.theme = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dunkel' : 'hell';</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,10 +15,15 @@
 <meta name="theme-color" content="#F6F4EF">
 <style>
 :root{
-  --bg:#F6F4EF; --surface:#FFFFFF; --text:#1F2430; --muted:#6B7280; --line:#E3E0D8;
-  --accent:#3B6EA8; --accent-soft:#E4ECF6; --danger:#B3261E; --warn-bg:#FFF4DC; --warn-line:#E8C46A;
+  --bg:#F6F4EF; --surface:#FFFFFF; --text:#1F2430; --muted:#5F6673; --line:#E3E0D8;
+  --accent:#3B6EA8; --accent-fill:#3B6EA8; --accent-soft:#E4ECF6; --toast:#1F2430; --danger:#B3261E; --warn-bg:#FFF4DC; --warn-line:#E8C46A;
   --s0:#4FA97A; --s1:#B8CF4A; --s2:#F2C94C; --s3:#F2994A; --s4:#E2603B; --s5:#B8322A;
-  --radius:14px;
+  --radius:14px; color-scheme:light;
+}
+:root[data-theme="dunkel"]{
+  --bg:#14171D; --surface:#1E222A; --text:#E4E6EA; --muted:#A0A7B4; --line:#343A45;
+  --accent:#8DB6E6; --accent-fill:#386699; --accent-soft:#2A3546; --toast:#3A414E; --danger:#FF9A90; --warn-bg:#3A3018; --warn-line:#7A6430;
+  color-scheme:dark;
 }
 [hidden]{display:none !important;}
 *{box-sizing:border-box;}
@@ -49,15 +56,15 @@ h2{font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--m
 
 .chips{display:flex; flex-wrap:wrap; gap:8px;}
 .chip{border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:9px 15px; font-size:15px; min-height:42px;}
-.chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff;}
+.chip[aria-pressed="true"]{background:var(--accent-fill); border-color:var(--accent-fill); color:#fff;}
 
 .staerken{display:grid; grid-template-columns:repeat(6,1fr); gap:6px;}
 .st{border:2px solid transparent; border-radius:12px; background:var(--surface); padding:8px 0 6px; display:flex;
   flex-direction:column; align-items:center; gap:2px; box-shadow:inset 0 0 0 1px var(--line); min-height:58px;}
 .st b{font-size:21px; line-height:1.1;}
 .st span{font-size:10.5px; color:var(--muted); line-height:1.1;}
-.st[aria-pressed="true"]{color:#fff; box-shadow:none;}
-.st[aria-pressed="true"] span{color:#fff;}
+.st[aria-pressed="true"]{box-shadow:none;}
+.st[aria-pressed="true"] span{color:inherit;}
 
 .datumzeile{display:flex; align-items:center; gap:10px;}
 .datumzeile input{flex:0 0 auto; min-width:160px; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:44px;}
@@ -73,6 +80,16 @@ h2{font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--m
 .g-tz div{background:var(--bg); border-radius:10px; padding:6px 4px; text-align:center; font-size:12px; color:var(--muted);}
 .g-tz b{display:block; font-size:17px; color:var(--text);}
 .zeitwahl .chip{flex:1; padding:9px 6px;}
+#g-modus{display:grid; grid-template-columns:1fr 1fr;}
+.ortstat .z{display:grid; grid-template-columns:96px 1fr 96px; align-items:center; gap:8px; font-size:14px; padding:5px 0;}
+.ortstat .bahn{height:10px; border-radius:5px; background:var(--bg); overflow:hidden;}
+.ortstat .bahn i{display:block; height:100%; border-radius:5px; background:var(--accent-fill);}
+.ortstat .z span:last-child{text-align:right; color:var(--muted); font-size:13px;}
+.ortstat p{margin:8px 0 0;}
+.einst label{display:block; font-weight:600; margin:0 2px 6px;}
+.einst input{display:block; width:100%; max-width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--bg); min-height:44px; margin-bottom:12px; -webkit-appearance:none; appearance:none;}
+#sperre{position:fixed; inset:0; z-index:100; background:var(--bg); padding:calc(60px + env(safe-area-inset-top)) 24px 24px; overflow-y:auto;}
+#sperre h2{font-size:20px; text-transform:none; letter-spacing:0; color:var(--text); margin:0 0 10px;}
 .grafik{padding:12px 10px 10px;}
 .g-titel{font-size:13px; color:var(--muted); margin:0 4px 6px;}
 #g-chart svg{display:block; width:100%; height:190px;}
@@ -83,9 +100,7 @@ h2{font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--m
 .g-tipp{font-size:14px; margin:8px 4px 0; min-height:20px;}
 .status{font-size:13px; color:var(--accent); margin:6px 2px 0;}
 
-input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--surface); min-height:44px;}
-
-.btn{display:block; width:100%; border:0; border-radius:12px; padding:14px; font-size:17px; font-weight:600; background:var(--accent); color:#fff; min-height:50px;}
+.btn{display:block; width:100%; border:0; border-radius:12px; padding:14px; font-size:17px; font-weight:600; background:var(--accent-fill); color:#fff; min-height:50px;}
 .btn.sek{background:var(--surface); color:var(--accent); border:1px solid var(--line);}
 .btn.gefahr{background:var(--surface); color:var(--danger); border:1px solid var(--line);}
 .btn + .btn{margin-top:10px;}
@@ -102,12 +117,12 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 
 .kal{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
 .kal .kopf{font-size:12px; color:var(--muted); text-align:center; padding:2px 0;}
-.tag{aspect-ratio:1/1.1; border:0; background:var(--surface); border-radius:10px; display:flex; flex-direction:column;
-  align-items:center; justify-content:flex-start; padding:5px 0 0; gap:3px; position:relative; box-shadow:inset 0 0 0 1px var(--line);}
-.tag .n{font-size:14px;}
-.tag .dot{width:14px; height:14px; border-radius:50%;}
+.tag{aspect-ratio:1/1.15; border:0; background:var(--surface); border-radius:10px; display:flex; flex-direction:column;
+  align-items:center; justify-content:flex-start; padding:4px 0 0; gap:2px; position:relative; box-shadow:inset 0 0 0 1px var(--line);}
+.tag .n{font-size:13px; line-height:1.25;}
+.tag .dot{width:21px; height:21px; border-radius:50%; font-size:12px; font-weight:700; line-height:21px; text-align:center;}
 .tag .anz{position:absolute; right:4px; top:3px; font-size:10px; font-weight:700; color:var(--muted);}
-.stpunkt{flex:0 0 auto; width:32px; height:32px; border-radius:50%; color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center;}
+.stpunkt{flex:0 0 auto; width:32px; height:32px; border-radius:50%; font-weight:700; display:flex; align-items:center; justify-content:center;}
 .tag.heute{box-shadow:inset 0 0 0 2px var(--accent);}
 .tag.heute .n{font-weight:700; color:var(--accent);}
 .tag.zukunft{opacity:.4;}
@@ -137,7 +152,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 .banner{background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:12px; padding:12px; margin-bottom:14px; font-size:14px;}
 .banner .knoepfe{display:flex; gap:8px; margin-top:10px;}
 .banner .knoepfe button{flex:1; border-radius:10px; padding:10px; border:1px solid var(--line); background:var(--surface); font-size:15px;}
-.banner .knoepfe button.haupt{background:var(--accent); color:#fff; border-color:var(--accent);}
+.banner .knoepfe button.haupt{background:var(--accent-fill); color:#fff; border-color:var(--accent-fill);}
 
 .sheet{position:fixed; left:0; right:0; top:0; bottom:0; z-index:50; overflow-y:auto; overflow-x:hidden; background:var(--bg);
   touch-action:pan-y; -webkit-overflow-scrolling:touch; padding-bottom:calc(24px + env(safe-area-inset-bottom));}
@@ -148,7 +163,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
 .sheet-body{padding:16px; max-width:640px; margin:0 auto;}
 
 #toast{position:fixed; left:50%; bottom:calc(var(--tabbar-h,76px) + 14px); transform:translateX(-50%); z-index:60;
-  background:#1F2430; color:#fff; padding:10px 16px; border-radius:999px; font-size:15px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90vw; text-align:center;}
+  background:var(--toast); color:#fff; padding:10px 16px; border-radius:999px; font-size:15px; opacity:0; transition:opacity .2s; pointer-events:none; max-width:90vw; text-align:center;}
 #toast.an{opacity:.95;}
 .dateiinput{position:absolute; top:0; left:0; opacity:0; width:1px; height:1px;}
 </style>
@@ -168,10 +183,10 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
       <label for="f-datum">Datum</label>
       <div class="datumzeile"><input type="date" id="f-datum"><button class="chip" id="f-heute">Heute</button></div>
       <div class="wt" id="f-wochentag"></div>
-      <div class="status" id="f-status" hidden>Bestehender Eintrag – Änderungen überschreiben ihn.</div>
+      <div class="status" id="f-status" hidden></div>
     </div>
     <div class="feld">
-      <div class="lbl">Tageszeit <span class="pflicht">Pflicht</span></div>
+      <div class="lbl">Tageszeit <span class="pflicht" id="f-tz-hinweis">Pflicht</span></div>
       <div class="chips" id="f-tageszeit"></div>
     </div>
     <div class="feld">
@@ -184,6 +199,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
     </div>
     <div class="fehler" id="f-fehler" hidden></div>
     <button class="btn" id="f-speichern">Speichern</button>
+    <button class="btn sek" id="f-abbrechen" hidden>Abbrechen</button>
     <button class="btn gefahr" id="f-loeschen" hidden>Eintrag löschen</button>
   </section>
 
@@ -210,6 +226,7 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
       <button class="chip" data-m="max" aria-pressed="true">Maximum</button>
       <button class="chip" data-m="mittel" aria-pressed="false">Durchschnitt</button>
       <button class="chip" data-m="tz" aria-pressed="false">Tagesverlauf</button>
+      <button class="chip" data-m="tage" aria-pressed="false">Kopfwehtage</button>
     </div>
     <div class="chips zeitwahl" id="g-wahl">
       <button class="chip" data-z="30" aria-pressed="true">30 Tage</button>
@@ -223,6 +240,8 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
       <div class="g-tz" id="g-tz" hidden></div>
     </div>
     <p class="info" id="g-info"></p>
+    <h2>Nach Ort</h2>
+    <div class="card ortstat" id="o-stat"></div>
     <h2>Alle Einträge</h2>
     <div id="v-liste"></div>
   </section>
@@ -233,13 +252,29 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
     <div class="card">
       <div>Letztes Backup: <strong id="e-letztes">noch keines</strong></div>
       <p class="info" style="margin:6px 0 12px">Die Daten liegen nur auf diesem Gerät. Wird die App vom Home-Bildschirm gelöscht, sind sie weg. Backup z. B. in «Dateien» sichern.</p>
+      <p class="info" id="e-speicher" style="margin:0 0 12px" hidden></p>
       <button class="btn" id="e-export">Backup exportieren</button>
       <button class="btn sek" id="e-import">Backup importieren</button>
       <input type="file" id="e-datei" class="dateiinput" accept="application/json,.json">
     </div>
 
+    <h2>Darstellung</h2>
+    <div class="chips zeitwahl" id="e-darstellung">
+      <button class="chip" data-t="auto">Automatisch</button>
+      <button class="chip" data-t="hell">Hell</button>
+      <button class="chip" data-t="dunkel">Dunkel</button>
+    </div>
+    <p class="info">«Automatisch» folgt der Einstellung des iPhones.</p>
+
     <h2>Bericht</h2>
-    <button class="btn sek" id="e-bericht">PDF-Bericht</button>
+    <div class="card einst">
+      <label for="e-name">Name (optional)</label>
+      <input type="text" id="e-name" maxlength="80" autocomplete="off">
+      <label for="e-geburt">Geburtsdatum (optional)</label>
+      <input type="date" id="e-geburt" min="1900-01-01">
+      <p class="info" style="margin:0 0 12px">Erscheint im Kopf des PDF-Berichts. Wird nur auf diesem Gerät und im Backup gespeichert.</p>
+      <button class="btn sek" id="e-bericht">PDF-Bericht</button>
+    </div>
 
     <div class="version" id="version">Version –</div>
   </section>
@@ -292,30 +327,51 @@ input[type=text]{width:100%; padding:10px; border:1px solid var(--line); border-
   </div>
 </div>
 
+<!-- Sperre bei Lesefehler: verhindert, dass ein leerer Stand die gespeicherten Daten überschreibt -->
+<div id="sperre" role="alert" hidden>
+  <h2>Einträge konnten nicht geladen werden</h2>
+  <p>Deine Daten wurden nicht verändert. Damit nichts überschrieben wird, ist das Erfassen gesperrt.</p>
+  <p>Bitte neu laden. Hilft das nicht, die App vollständig schliessen und wieder öffnen.</p>
+  <button class="btn" id="sperre-neu">Neu laden</button>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 'use strict';
 /* ===== Speicher (DB kopfweh-db, Store kv, Keys eintraege / einstellungen; eintraege seit v3: Datum -> Liste) ===== */
 const IDB_NAME = 'kopfweh-db', IDB_STORE = 'kv';
-const idbPromise = new Promise((resolve, reject) => {
-  const req = indexedDB.open(IDB_NAME, 1);
-  req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
-  req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error);
-});
+/* iOS kann die Verbindung zur Datenbank im Hintergrund verlieren: dann neu öffnen und einmal wiederholen. */
+let idbPromise = null;
+function idb(){
+  if (!idbPromise) idbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+    req.onsuccess = () => { req.result.onclose = () => { idbPromise = null; }; resolve(req.result); };
+    req.onerror = () => reject(req.error);
+  });
+  return idbPromise;
+}
+async function transaktion(modus, tun){
+  for (let versuch = 0; ; versuch++){
+    try {
+      const db = await idb();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(IDB_STORE, modus), r = tun(tx.objectStore(IDB_STORE));
+        tx.oncomplete = () => res(r ? r.result : undefined);
+        tx.onerror = tx.onabort = () => rej(tx.error || new Error('Transaktion abgebrochen'));
+      });
+    } catch (e){ idbPromise = null; if (versuch >= 1) throw e; }
+  }
+}
 const Storage = {
-  async get(key){ try{ const db = await idbPromise; return await new Promise((res, rej) => {
-    const r = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
-    r.onsuccess = () => res(r.result !== undefined ? r.result : null); r.onerror = () => rej(r.error); });
-  }catch(e){ console.error('Storage get', e); return null; } },
-  async set(key, value){ try{ const db = await idbPromise; return await new Promise((res, rej) => {
-    const r = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(value, key);
-    r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
-  }catch(e){ console.error('Storage set', e); return false; } },
-  async del(key){ try{ const db = await idbPromise; return await new Promise((res, rej) => {
-    const r = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).delete(key);
-    r.onsuccess = () => res(true); r.onerror = () => rej(r.error); });
-  }catch(e){ console.error('Storage del', e); return false; } }
+  /* wirft bei einem Lesefehler; null heisst wirklich «nicht vorhanden» */
+  async get(key){ const w = await transaktion('readonly', st => st.get(key)); return w === undefined ? null : w; },
+  async set(key, value){ return Storage.setAlle({ [key]: value }); },
+  /* mehrere Keys gemeinsam: alles oder nichts */
+  async setAlle(werte){ try { await transaktion('readwrite', st => { for (const [k, v] of Object.entries(werte)) st.put(v, k); }); return true; }
+    catch (e){ console.error('Storage set', e); return false; } },
+  async del(key){ try { await transaktion('readwrite', st => { st.delete(key); }); return true; } catch (e){ console.error('Storage del', e); return false; } }
 };
 
 /* ===== Konstanten ===== */
@@ -327,6 +383,8 @@ const ORT_ZEILEN = [['ganzer-kopf'],['links','rechts','vorne','hinten']];
 const ORT_ALT = { stirn:'vorne', nacken:'hinten' };
 const STAERKE_TEXT = ['kein','leicht','','mittel','','sehr stark'];
 const STAERKE_FARBE = ['#4FA97A','#B8CF4A','#F2C94C','#F2994A','#E2603B','#B8322A'];
+/* Schrift auf der Stärkefarbe: dunkel, nur auf Dunkelrot (5) weiss (Kontrast) */
+function schriftAuf(w){ return Math.round(w) >= 5 ? '#FFFFFF' : '#1F2430'; }
 const BACKUP_TAGE = 60, BACKUP_VERSION = 3;
 const MONATE = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const WT_LANG = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
@@ -350,6 +408,9 @@ function lokal(s){ return s && s.length > 10 ? iso(new Date(s)) : s; }
 function fmt(s){ if (!s) return ''; const [y, m, d] = lokal(s).slice(0, 10).split('-'); return d + '.' + m + '.' + y; }
 function zahl(n, stellen){ return n.toLocaleString('de-CH', { minimumFractionDigits: stellen, maximumFractionDigits: stellen }); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+/* echtes Kalenderdatum JJJJ-MM-TT (kein 45.13.) */
+function gueltigesDatum(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parseIso(s)) === s; }
+function gueltigerZeitstempel(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) && !isNaN(new Date(s)); }
 function tageZwischen(a, b){ return Math.round((parseIso(b) - parseIso(a)) / 86400000); }
 
 /* ===== Hilfen ===== */
@@ -378,6 +439,15 @@ function normTag(wert, zaehler){
   return sortiereTag(ok);
 }
 const TZ_ORD = Object.fromEntries(TAGESZEITEN.map((t, i) => [t[0], i]));
+/* Jede id darf nur einmal vorkommen (sonst löscht/ändert die App zwei Einträge gleichzeitig) */
+function eindeutigeIds(alle){
+  const gesehen = new Set();
+  for (const d of Object.keys(alle)) alle[d] = alle[d].map(e => {
+    const x = gesehen.has(e.id) ? Object.assign({}, e, { id: neueId() }) : e;
+    gesehen.add(x.id); return x;
+  });
+  return alle;
+}
 function sortiereTag(liste){
   const rang = e => e.tageszeiten.length ? Math.min(...e.tageszeiten.map(k => TZ_ORD[k])) : 9;
   return liste.map((e, i) => [e, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).map(x => x[0]);
@@ -414,18 +484,37 @@ function zeige(view){
 }
 document.querySelectorAll('nav.tabbar button').forEach(b => b.addEventListener('click', () => {
   const v = b.dataset.view;
-  if (v === 'erfassen') ladeFormular(heute(), null);
+  /* angefangene Eingaben bleiben beim Tabwechsel erhalten */
+  if (v === 'erfassen'){ if (form.beruehrt) renderFormular(); else ladeFormular(heute(), null); }
   zeige(v);
 }));
 
 /* ===== Erfassen ===== */
 /* id = null: neuer Eintrag. altDatum: Datum, unter dem ein bestehender Eintrag gespeichert ist. */
-function ladeFormular(datum, id){
+/* herkunft: Ansicht, in die Speichern/Abbrechen/Löschen zurückführt */
+function tageszeitJetzt(){ const h = new Date().getHours(); return h < 5 || h >= 22 ? 'nacht' : h < 11 ? 'morgen' : h < 17 ? 'mittag' : 'abend'; }
+/* Tageszeit nach Uhrzeit vorwählen: nur neuer Eintrag für heute und solange sie nicht selbst gewählt wurde */
+function vorwahl(){
+  if (form.id || form.tzSelbst) return;
+  form.tageszeiten = form.datum === heute() ? [tageszeitJetzt()] : [];
+}
+function darfVerwerfen(){ return !form.beruehrt || confirm('Die angefangene Eingabe vom ' + fmt(form.datum) + ' verwerfen?'); }
+function ladeFormular(datum, id, herkunft){
   const e = id ? eintraegeAm(datum).find(x => x.id === id) : null;
   form = { datum, id: e ? e.id : null, altDatum: e ? datum : null, tageszeiten: e ? [...e.tageszeiten] : [],
-    staerke: e ? e.staerke : null, orte: e ? [...e.orte] : [] };
+    staerke: e ? e.staerke : null, orte: e ? [...e.orte] : [],
+    herkunft: herkunft || null, scroll: herkunft ? window.scrollY : 0, beruehrt: false, tzSelbst: false };
+  vorwahl();
   $('f-fehler').hidden = true;
   renderFormular();
+}
+function zeigeAbbrechen(){ $('f-abbrechen').hidden = !(form.id || form.beruehrt || form.herkunft); }
+function beruehrt(){ form.beruehrt = true; $('f-fehler').hidden = true; zeigeAbbrechen(); }
+/* zurück zur Ansicht, aus der das Formular geöffnet wurde */
+function zurueck(standard){
+  const v = form.herkunft || standard, y = form.herkunft ? form.scroll : 0;
+  ladeFormular(heute(), null);
+  zeige(v); window.scrollTo(0, y);
 }
 function renderFormular(){
   $('f-datum').value = form.datum;
@@ -439,33 +528,36 @@ function renderFormular(){
     + (andere ? ` An diesem Tag gibt es ${form.id ? 'noch ' : 'schon '}${andere} ${andere === 1 ? 'weiteren Eintrag' : 'weitere Einträge'}.` : '');
   $('f-status').hidden = !form.id && !andere;
   $('f-loeschen').hidden = !form.id;
+  $('f-tz-hinweis').textContent = !form.id && !form.tzSelbst && form.tageszeiten.length ? 'Pflicht · nach Uhrzeit vorgewählt' : 'Pflicht';
+  zeigeAbbrechen();
   $('f-tageszeit').innerHTML = TAGESZEITEN.map(([k, l]) => `<button class="chip" data-k="${k}" aria-pressed="${form.tageszeiten.includes(k)}">${l}</button>`).join('');
   $('f-staerke').innerHTML = STAERKE_FARBE.map((f, i) => {
     const an = form.staerke === i;
-    return `<button class="st" data-v="${i}" aria-pressed="${an}" style="${an ? 'background:' + f : ''}"><b>${i}</b><span>${STAERKE_TEXT[i] || '&nbsp;'}</span></button>`;
+    return `<button class="st" data-v="${i}" aria-pressed="${an}" style="${an ? 'background:' + f + ';color:' + schriftAuf(i) : ''}"><b>${i}</b><span>${STAERKE_TEXT[i] || '&nbsp;'}</span></button>`;
   }).join('');
   $('f-ort').innerHTML = ORT_ZEILEN.map(z => `<div class="chips${z.length === 4 ? ' vier' : ''}">` + z.map(k => `<button class="chip" data-k="${k}" aria-pressed="${form.orte.includes(k)}">${ORT_LABEL[k]}</button>`).join('') + '</div>').join('');
 }
 $('f-staerke').addEventListener('click', e => {
   const b = e.target.closest('.st'); if (!b) return;
-  form.staerke = Number(b.dataset.v); $('f-fehler').hidden = true; renderFormular();
+  form.staerke = Number(b.dataset.v); beruehrt(); renderFormular();
 });
 function toggleIn(arr, k){ const i = arr.indexOf(k); if (i >= 0) arr.splice(i, 1); else arr.push(k); }
 $('f-tageszeit').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const k = b.dataset.k;
   form.tageszeiten = form.tageszeiten.includes(k) ? [] : [k];
+  form.tzSelbst = true; $('f-tz-hinweis').textContent = 'Pflicht';
   $('f-tageszeit').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', form.tageszeiten.includes(c.dataset.k)));
-  $('f-fehler').hidden = true;
+  beruehrt();
 });
 $('f-ort').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
-  toggleIn(form.orte, b.dataset.k); b.setAttribute('aria-pressed', form.orte.includes(b.dataset.k));
+  toggleIn(form.orte, b.dataset.k); b.setAttribute('aria-pressed', form.orte.includes(b.dataset.k)); beruehrt();
 });
 function wechsleDatum(v){
   if (v > heute()){ toast('Ein Datum in der Zukunft ist nicht möglich.'); $('f-datum').value = form.datum; return; }
   if (v === form.datum) return;
-  form.datum = v; renderFormular();
+  form.datum = v; vorwahl(); beruehrt(); renderFormular();
 }
 $('f-datum').addEventListener('change', () => {
   const v = $('f-datum').value;
@@ -475,7 +567,7 @@ $('f-datum').addEventListener('change', () => {
 $('f-heute').addEventListener('click', () => wechsleDatum(heute()));
 function fehler(t){ const el = $('f-fehler'); el.textContent = t; el.hidden = false; }
 $('f-speichern').addEventListener('click', async () => {
-  if (!form.tageszeiten.length) return fehler('Bitte mindestens eine Tageszeit wählen.');
+  if (!form.tageszeiten.length) return fehler('Bitte die Tageszeit wählen.');
   if (form.staerke === null) return fehler('Bitte die Stärke wählen.');
   const eintrag = bereinige({ id: form.id, tageszeiten: form.tageszeiten, staerke: form.staerke, orte: form.orte });
   const neu = Object.assign({}, eintraege);
@@ -489,8 +581,11 @@ $('f-speichern').addEventListener('click', async () => {
   const d = parseIso(form.datum);
   monat = { y: d.getFullYear(), m: d.getMonth() };
   toast('Gespeichert: ' + fmt(form.datum));
-  form.id = eintrag.id; form.altDatum = form.datum;
-  zeige('kalender');
+  zurueck('kalender');
+});
+$('f-abbrechen').addEventListener('click', () => {
+  if (form.beruehrt && form.id && !confirm('Die Änderungen verwerfen?')) return;
+  zurueck('erfassen');
 });
 $('f-loeschen').addEventListener('click', async () => {
   if (!form.id) return;
@@ -499,7 +594,7 @@ $('f-loeschen').addEventListener('click', async () => {
   neu[form.altDatum] = eintraegeAm(form.altDatum).filter(e => e.id !== form.id);
   if (!neu[form.altDatum].length) delete neu[form.altDatum];
   if (!(await Storage.set('eintraege', neu))) return fehler('Löschen fehlgeschlagen.');
-  eintraege = neu; toast('Eintrag gelöscht'); ladeFormular(form.altDatum);
+  eintraege = neu; toast('Eintrag gelöscht'); zurueck('kalender');
 });
 
 /* ===== Kalender ===== */
@@ -521,14 +616,14 @@ function renderKalender(){
     const key = iso(new Date(y, m, d)), w = tagesWert(key), n = eintraegeAm(key).length;
     const cls = ['tag']; if (key === h) cls.push('heute'); if (key > h) cls.push('zukunft');
     html += `<button class="${cls.join(' ')}" data-d="${key}"${key > h ? ' disabled' : ''} aria-label="${fmt(key)}${n ? ', höchste Stärke ' + w + ', ' + n + (n === 1 ? ' Eintrag' : ' Einträge') : ''}">`
-      + `<span class="n">${d}</span>${n ? `<span class="dot" style="background:${STAERKE_FARBE[w]}"></span>` : ''}${n > 1 ? `<span class="anz">${n}</span>` : ''}</button>`;
+      + `<span class="n">${d}</span>${n ? `<span class="dot" style="background:${STAERKE_FARBE[w]};color:${schriftAuf(w)}">${w}</span>` : ''}${n > 1 ? `<span class="anz">${n}</span>` : ''}</button>`;
   }
   $('k-grid').innerHTML = html;
 }
 $('k-grid').addEventListener('click', e => {
   const b = e.target.closest('.tag[data-d]'); if (!b || b.disabled) return;
   const d = b.dataset.d;
-  if (!eintraegeAm(d).length){ ladeFormular(d, null); zeige('erfassen'); return; }
+  if (!eintraegeAm(d).length){ if (darfVerwerfen()){ ladeFormular(d, null, 'kalender'); zeige('erfassen'); } return; }
   oeffneTag(d);
 });
 /* ===== Verlauf: Grafik der Stärke über die Zeit (eigenes SVG) =====
@@ -562,6 +657,32 @@ function spaltenVonBis(von, bis){
   }
   return sp;
 }
+/* Kopfwehtage je Monat (Häufigkeit): Anzahl Tage mit Tageswert >= 1 und Anzahl erfasste Tage */
+function monatsSpalten(von, bis){
+  const sp = [], b = parseIso(bis); let d = parseIso(von); d = new Date(d.getFullYear(), d.getMonth(), 1);
+  for (; d <= b; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)){
+    let [x, y] = monatGrenzen(d.getFullYear(), d.getMonth()); if (x < von) x = von; if (y > bis) y = bis;
+    const z = zahlenFuer(x, y);
+    sp.push({ von: x, bis: y, label: MON_KURZ[d.getMonth()], jahr: d.getFullYear(), kopfweh: z.kopfweh, erfasst: z.erfasst,
+      tipp: `${MONATE[d.getMonth()]} ${d.getFullYear()}: ` + (z.erfasst ? `${z.kopfweh} ${z.kopfweh === 1 ? 'Kopfwehtag' : 'Kopfwehtage'} · ${z.erfasst} ${z.erfasst === 1 ? 'Tag' : 'Tage'} erfasst` : 'keine Einträge') });
+  }
+  return sp;
+}
+/* Auswertung nach Ort: Einträge mit Stärke >= 1; mehrere Orte pro Eintrag möglich */
+function ortDaten(von, bis){
+  const alle = []; tageIn(von, bis).forEach(d => eintraegeAm(d).forEach(e => { if (e.staerke >= 1) alle.push(e); }));
+  const zeile = (label, l) => ({ label, anzahl: l.length, anteil: alle.length ? l.length / alle.length : 0, schnitt: l.length ? l.reduce((a, e) => a + e.staerke, 0) / l.length : null });
+  const zeilen = ORTE.map(([k, l]) => zeile(l[0].toUpperCase() + l.slice(1), alle.filter(e => e.orte.includes(k))));
+  const ohne = alle.filter(e => !e.orte.length);
+  if (ohne.length) zeilen.push(zeile('Ohne Angabe', ohne));
+  return { total: alle.length, zeilen };
+}
+function renderOrt(von, bis){
+  const o = ortDaten(von, bis);
+  $('o-stat').innerHTML = !o.total ? '<div class="leerhinweis" style="padding:0">Keine Einträge mit Kopfweh im Zeitraum.</div>'
+    : o.zeilen.map(z => `<div class="z"><span>${z.label}</span><span class="bahn"><i style="width:${(z.anteil * 100).toFixed(1)}%"></i></span><span>${z.anzahl}× · ${z.schnitt === null ? '–' : 'Ø ' + zahl(z.schnitt, 1)}</span></div>`).join('')
+      + `<p class="hilfe">${o.total} ${o.total === 1 ? 'Eintrag' : 'Einträge'} mit Kopfweh, gleicher Zeitraum wie oben. Mehrere Orte pro Eintrag möglich. Ø = Stärke.</p>`;
+}
 function zeitraumSpalten(){
   const h = new Date();
   const von = grafikZeitraum === '365' ? iso(new Date(h.getFullYear(), h.getMonth() - 11, 1)) : iso(new Date(h.getFullYear(), h.getMonth(), h.getDate() - Number(grafikZeitraum) + 1));
@@ -593,13 +714,28 @@ function rasterDaten(sp){
   }) }));
 }
 function renderGrafik(){
-  const box = $('g-chart'), sp = zeitraumSpalten(), raster = grafikModus === 'tz';
+  const box = $('g-chart'), raster = grafikModus === 'tz', haeufig = grafikModus === 'tage', h12 = new Date();
+  $('g-wahl').hidden = haeufig;   // Kopfwehtage: immer die letzten 12 Monate
+  const sp = haeufig ? monatsSpalten(iso(new Date(h12.getFullYear(), h12.getMonth() - 11, 1)), heute()) : zeitraumSpalten();
   const W = Math.max(280, box.clientWidth || 340), H = 190, R = 14, T = 8, B = 22, L = raster ? 50 : 20;
   const pw = W - L - R, ph = H - T - B, slot = pw / sp.length;
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf der Kopfweh-Stärke"><rect id="g-sel" class="sel" x="0" y="${T}" width="0" height="${ph}"/>`;
-  const daten = raster ? rasterDaten(sp) : balkenDaten(sp);
+  const daten = haeufig ? sp.map(c => Object.assign({ marke: true }, c)) : raster ? rasterDaten(sp) : balkenDaten(sp);
   const ziele = [];
-  if (!raster){
+  if (haeufig){
+    const y = v => T + ph - (v / 31) * ph, bw = slot - 4;
+    for (let v = 0; v <= 30; v += 10) svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 5}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`;
+    daten.forEach((p, i) => {
+      const x = L + i * slot + 2;
+      if (p.erfasst){
+        svg += `<rect x="${x}" y="${y(p.erfasst)}" width="${bw}" height="${y(0) - y(p.erfasst)}" rx="3" fill="var(--line)"/>`;
+        if (p.kopfweh) svg += `<rect x="${x}" y="${y(p.kopfweh)}" width="${bw}" height="${y(0) - y(p.kopfweh)}" rx="3" fill="var(--accent-fill)"/>`;
+        const innen = y(0) - y(p.kopfweh) >= 16;
+        svg += `<text class="zelltext" x="${x + bw / 2}" y="${innen ? y(p.kopfweh) + 12 : y(p.kopfweh) - 3}" text-anchor="middle" style="fill:${innen ? '#fff' : 'var(--text)'}">${p.kopfweh}</text>`;
+      }
+      ziele.push({ x: L + i * slot, y: T, w: slot, h: ph + B, tipp: p.tipp, sx: L + i * slot, sw: slot });
+    });
+  } else if (!raster){
     const y = v => T + ph - (v / 5) * ph;
     for (let v = 0; v <= 5; v++) svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`;
     const bw = Math.max(1.5, slot - 2), r = bw >= 6 ? 4 : 0;
@@ -622,7 +758,7 @@ function renderGrafik(){
       const x = L + i * slot + gap / 2, yy = T + zeile(r) * rh + 1, w = Math.max(1, slot - gap), hh = rh - 2;
       if (z.wert !== null){
         svg += `<rect x="${x}" y="${yy}" width="${w}" height="${hh}" rx="${w >= 8 ? 3 : 0}" fill="${STAERKE_FARBE[Math.round(z.wert)]}"/>`;
-        if (c.monat && w >= 20) svg += `<text class="zelltext" x="${x + w / 2}" y="${yy + hh / 2 + 3.5}" text-anchor="middle" style="fill:${Math.round(z.wert) <= 2 ? '#1F2430' : '#fff'}">${zahl(z.wert, 1)}</text>`;
+        if (c.monat && w >= 20) svg += `<text class="zelltext" x="${x + w / 2}" y="${yy + hh / 2 + 3.5}" text-anchor="middle" style="fill:${schriftAuf(z.wert)}">${zahl(z.wert, 1)}</text>`;
       } else svg += `<rect x="${x}" y="${yy}" width="${w}" height="${hh}" rx="${w >= 8 ? 3 : 0}" fill="var(--bg)"/>`;
       ziele.push({ x: L + i * slot, y: T + zeile(r) * rh, w: slot, h: rh, tipp: z.tipp, sx: L + i * slot, sw: slot });
     }));
@@ -633,12 +769,13 @@ function renderGrafik(){
   box._ziele = ziele;
   $('g-tipp').textContent = raster ? 'Feld antippen für Details.' : 'Balken antippen für Details.';
   const zr = { '30':'letzte 30 Tage', '90':'letzte 3 Monate', '365':'letzte 12 Monate' }[grafikZeitraum];
-  $('g-titel').textContent = raster
+  $('g-titel').textContent = haeufig ? 'Kopfwehtage pro Monat, letzte 12 Monate (grau = erfasste Tage)' : raster
     ? (grafikZeitraum === '365' ? `Ø Stärke je Tageszeit pro Monat, ${zr}` : `Stärke je Tageszeit pro Tag, ${zr}`)
     : (grafikZeitraum === '365' ? `${MODUS_TEXT[grafikModus][0].toUpperCase() + MODUS_TEXT[grafikModus].slice(1)} des Tages, Ø pro Monat, ${zr}` : `${MODUS_TEXT[grafikModus][0].toUpperCase() + MODUS_TEXT[grafikModus].slice(1)} pro Tag, ${zr}`);
   const von = sp[0].von, bis = sp[sp.length - 1].bis;
   const z = zahlenFuer(von, bis);
   $('g-info').textContent = `Im Zeitraum: ${z.kopfweh} Kopfwehtage · Ø höchste Stärke ${z.schnitt === null ? '–' : zahl(z.schnitt, 1)} · ${z.erfasst} Tage erfasst`;
+  renderOrt(von, bis);
   // Zusammenfassung je Tageszeit (nur im Tagesverlauf)
   $('g-tz').hidden = !raster;
   if (raster) $('g-tz').innerHTML = TAGESZEITEN.map(([k, l]) => {
@@ -670,7 +807,7 @@ window.addEventListener('resize', () => { if (aktuelleView === 'verlauf') render
 function eintragZeile(d, e, mitDatum){
   const dt = parseIso(d);
   const titel = (mitDatum ? WT_KURZ[dt.getDay()] + ' ' + fmt(d) + ' · ' : '') + e.tageszeiten.map(k => TZ_LABEL[k]).join(', ');
-  return `<button class="zeile" data-d="${d}" data-id="${esc(e.id)}"><span class="stpunkt" style="background:${STAERKE_FARBE[e.staerke]}">${e.staerke}</span>`
+  return `<button class="zeile" data-d="${d}" data-id="${esc(e.id)}"><span class="stpunkt" style="background:${STAERKE_FARBE[e.staerke]};color:${schriftAuf(e.staerke)}">${e.staerke}</span>`
     + `<span class="t">${titel}<small>${e.orte.length ? e.orte.map(k => ORT_LABEL[k]).join(', ') : 'kein Ort angegeben'}</small></span><span class="chev">›</span></button>`;
 }
 function renderVerlauf(){
@@ -689,7 +826,8 @@ function renderVerlauf(){
 }
 $('v-liste').addEventListener('click', e => {
   const b = e.target.closest('.zeile'); if (!b) return;
-  ladeFormular(b.dataset.d, b.dataset.id); zeige('erfassen');
+  if (!darfVerwerfen()) return;
+  ladeFormular(b.dataset.d, b.dataset.id, 'verlauf'); zeige('erfassen');
 });
 
 /* Tagesansicht: alle Einträge eines Tages */
@@ -704,9 +842,10 @@ function oeffneTag(d){
 }
 $('tag-liste').addEventListener('click', e => {
   const b = e.target.closest('.zeile'); if (!b) return;
-  closeSheet('sheet-tag'); ladeFormular(tagOffen, b.dataset.id); zeige('erfassen');
+  if (!darfVerwerfen()) return;
+  closeSheet('sheet-tag'); ladeFormular(tagOffen, b.dataset.id, 'kalender'); zeige('erfassen');
 });
-$('tag-neu').addEventListener('click', () => { closeSheet('sheet-tag'); ladeFormular(tagOffen, null); zeige('erfassen'); });
+$('tag-neu').addEventListener('click', () => { if (!darfVerwerfen()) return; closeSheet('sheet-tag'); ladeFormular(tagOffen, null, 'kalender'); zeige('erfassen'); });
 $('tag-schliessen').addEventListener('click', () => closeSheet('sheet-tag'));
 $('k-zurueck').addEventListener('click', () => { monat = monat.m === 0 ? { y: monat.y - 1, m: 11 } : { y: monat.y, m: monat.m - 1 }; renderKalender(); });
 $('k-vor').addEventListener('click', () => { monat = monat.m === 11 ? { y: monat.y + 1, m: 0 } : { y: monat.y, m: monat.m + 1 }; renderKalender(); });
@@ -715,6 +854,51 @@ $('k-legende').innerHTML = STAERKE_FARBE.map((f, i) => `<span><i style="backgrou
 /* ===== Einstellungen ===== */
 function renderEinstellungen(){
   $('e-letztes').textContent = einstellungen.letztesBackup ? fmt(einstellungen.letztesBackup) : 'noch keines';
+  $('e-name').value = einstellungen.name || '';
+  $('e-geburt').value = einstellungen.geburtsdatum || ''; $('e-geburt').max = heute();
+  const t = einstellungen.darstellung || 'auto';
+  $('e-darstellung').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.t === t));
+  zeigeSpeicher();
+}
+async function setzeEinstellung(k, v){
+  /* sofort übernehmen, damit zwei schnelle Änderungen sich nicht gegenseitig überschreiben */
+  const alt = einstellungen[k], neu = Object.assign({}, einstellungen); if (v) neu[k] = v; else delete neu[k];
+  einstellungen = neu;
+  if (!(await Storage.set('einstellungen', neu))){
+    einstellungen = Object.assign({}, einstellungen); if (alt) einstellungen[k] = alt; else delete einstellungen[k];
+    toast('Speichern fehlgeschlagen.'); renderEinstellungen();
+  }
+}
+$('e-name').addEventListener('change', () => setzeEinstellung('name', $('e-name').value.trim()));
+$('e-geburt').addEventListener('change', () => {
+  const v = $('e-geburt').value;
+  if (v && (!gueltigesDatum(v) || v > heute() || v < '1900-01-01')){ toast('Bitte ein gültiges Geburtsdatum wählen.'); $('e-geburt').value = einstellungen.geburtsdatum || ''; return; }
+  setzeEinstellung('geburtsdatum', v);
+});
+$('e-darstellung').addEventListener('click', async e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  await setzeEinstellung('darstellung', b.dataset.t === 'auto' ? '' : b.dataset.t);
+  wendeDarstellungAn(); renderEinstellungen();
+});
+/* Hell/Dunkel: Einstellung oder System */
+const dunkelMq = window.matchMedia('(prefers-color-scheme: dark)');
+function wendeDarstellungAn(){
+  const t = einstellungen.darstellung || (dunkelMq.matches ? 'dunkel' : 'hell');
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'dunkel' ? '#14171D' : '#F6F4EF';
+}
+dunkelMq.addEventListener('change', wendeDarstellungAn);
+/* Dauerhafter Speicher: ohne Zusage darf iOS die Daten bei Platzmangel löschen */
+async function bitteDauerhaft(){
+  try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch (e){ /* nicht unterstützt */ }
+}
+async function zeigeSpeicher(){
+  try {
+    if (!navigator.storage || !navigator.storage.persisted) return;
+    $('e-speicher').textContent = (await navigator.storage.persisted()) ? 'Dauerhafter Speicher: aktiv.'
+      : 'Dauerhafter Speicher: vom Gerät nicht zugesichert. Regelmässige Backups sind besonders wichtig.';
+    $('e-speicher').hidden = false;
+  } catch (e){ /* keine Anzeige */ }
 }
 
 /* ===== Teilen ===== */
@@ -765,28 +949,37 @@ $('e-datei').addEventListener('change', async () => {
   const file = $('e-datei').files[0]; if (!file) return;
   let daten;
   try { daten = JSON.parse(await file.text()); } catch (e){ alert('Die Datei ist kein gültiges Backup (kein JSON).'); return; }
-  if (!daten || daten.app !== 'kopfweh' || typeof daten.eintraege !== 'object' || daten.eintraege === null){ alert('Die Datei ist kein Backup des Kopfweh-Tagebuchs.'); return; }
+  if (!daten || daten.app !== 'kopfweh' || typeof daten.eintraege !== 'object' || daten.eintraege === null || Array.isArray(daten.eintraege)){ alert('Die Datei ist kein Backup des Kopfweh-Tagebuchs.'); return; }
   if (![1, 2, BACKUP_VERSION].includes(daten.version)){ alert('Unbekannte Backup-Version (' + daten.version + '). Bitte die App aktualisieren.'); return; }
   /* Version 1/2: ein Eintrag (Objekt) pro Datum, Version 3: Liste. Medikamente und Notizen (v1) werden verworfen. */
+  /* Ungültig: kein echtes Datum, Zukunft, Stärke nicht 0–5, keine gültige Tageszeit. Doppelte ids werden neu vergeben. */
   const neuE = {}; const zaehler = { n: 0 };
   for (const [d, wert] of Object.entries(daten.eintraege)){
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)){ zaehler.n += Array.isArray(wert) ? wert.length : 1; continue; }
-    const l = normTag(wert, zaehler);
+    if (!gueltigesDatum(d) || d > heute()){ zaehler.n += Array.isArray(wert) ? wert.length : 1; continue; }
+    const roh = normTag(wert, zaehler), l = roh.filter(e => e.tageszeiten.length);
+    zaehler.n += roh.length - l.length;
     if (l.length) neuE[d] = l;
   }
+  eindeutigeIds(neuE);
   const uebersprungen = zaehler.n;
+  const exportiert = gueltigerZeitstempel(daten.exportiert) ? daten.exportiert : null;
   const anzE = Object.values(neuE).reduce((a, l) => a + l.length, 0);
-  const frage = `Backup vom ${fmt(daten.exportiert || '')} laden?\n\n${anzE} Einträge`
+  const frage = `Backup ${exportiert ? 'vom ' + fmt(exportiert) + ' ' : ''}laden?\n\n${anzE} Einträge`
     + (uebersprungen ? `\n${uebersprungen} ungültige Einträge werden übersprungen.` : '')
     + (daten.version === 1 ? '\nMedikamente und Notizen aus diesem älteren Backup werden nicht übernommen.' : '')
     + `\n\nDie aktuellen Daten auf diesem Gerät (${anzahlEintraege()} Einträge) werden überschrieben.`;
   if (!confirm(frage)) return;
   const neuS = Object.assign({}, daten.einstellungen && typeof daten.einstellungen === 'object' ? daten.einstellungen : {});
-  if (!neuS.letztesBackup && daten.exportiert) neuS.letztesBackup = daten.exportiert;
+  if (!gueltigerZeitstempel(neuS.letztesBackup)){ delete neuS.letztesBackup; if (exportiert) neuS.letztesBackup = exportiert; }
+  if (!gueltigerZeitstempel(neuS.installiert)) delete neuS.installiert;
+  if (typeof neuS.name !== 'string') delete neuS.name; else neuS.name = neuS.name.slice(0, 80);
+  if (!gueltigesDatum(neuS.geburtsdatum)) delete neuS.geburtsdatum;
+  if (!['hell', 'dunkel'].includes(neuS.darstellung)) delete neuS.darstellung;
   if (!neuS.installiert) neuS.installiert = einstellungen.installiert || new Date().toISOString();
-  const ok = (await Storage.set('eintraege', neuE)) && (await Storage.set('einstellungen', neuS));
+  const ok = await Storage.setAlle({ eintraege: neuE, einstellungen: neuS });
   if (!ok){ alert('Import fehlgeschlagen.'); return; }
   eintraege = neuE; einstellungen = neuS;
+  ladeFormular(heute(), null); wendeDarstellungAn();
   renderEinstellungen(); pruefeBackup();
   toast('Backup geladen: ' + anzE + ' Einträge');
 });
@@ -943,11 +1136,20 @@ function aktualisiereBerichtInfo(){
   $('r-vonbis').hidden = !$('r-frei').checked;
   $('r-fehler').hidden = true;
   const [von, bis] = berichtZeitraum();
-  if (!von || !bis || von > bis){ $('r-info').textContent = 'Bitte gültigen Zeitraum wählen.'; return; }
+  const f = zeitraumFehler(von, bis);
+  if (f){ $('r-info').textContent = f; return; }
   const n = zahlenFuer(von, bis).eintraege;
   $('r-info').textContent = `${fmt(von)} – ${fmt(bis)}: ${n} ${n === 1 ? 'Eintrag' : 'Einträge'}`;
 }
+/* Fehlertext oder null */
+function zeitraumFehler(von, bis){
+  if (!gueltigesDatum(von) || !gueltigesDatum(bis) || von > bis) return 'Bitte einen gültigen Zeitraum wählen (Von vor Bis).';
+  if (bis > heute()) return 'Das Bis-Datum darf nicht in der Zukunft liegen.';
+  if (von < '2000-01-01') return 'Bitte ein Von-Datum ab 2000 wählen.';
+  return null;
+}
 function oeffneBericht(){
+  $('r-von').max = $('r-bis').max = heute();
   if (!$('r-von').value){ const h = new Date(); $('r-von').value = iso(new Date(h.getFullYear(), h.getMonth(), 1)); $('r-bis').value = heute(); }
   aktualisiereBerichtInfo(); openSheet('sheet-bericht');
 }
@@ -971,6 +1173,36 @@ function pdfDiagramme(doc, von, bis){
   pdfBalken(doc, titel[0], balkenDaten(sp, 'max'));
   pdfBalken(doc, titel[1], balkenDaten(sp, 'mittel'));
   pdfRaster(doc, titel[2], rasterDaten(sp));
+}
+/* Kopfwehtage pro Monat (Seite 1): dunkler Balken = Kopfwehtage, heller = erfasste Tage */
+function pdfHaeufigkeit(doc, von, bis){
+  const daten = monatsSpalten(von, bis), L = doc.rand + 22, Rr = doc.B - doc.rand - 6, ph = 95;
+  doc.platz(ph + 62);
+  doc.text(doc.rand, doc.y - 12, 'Kopfwehtage pro Monat', 13, true);
+  doc.text(doc.rand + 160, doc.y - 12, 'blau = Kopfwehtage, grau = erfasste Tage', 8.5, false, '#6B7280'); doc.y -= 24;
+  const yb = doc.y - ph, y = v => yb + (v / 31) * ph, slot = Math.min(60, (Rr - L) / daten.length), bw = Math.max(0.8, slot * 0.72);
+  for (let v = 0; v <= 30; v += 10){ doc.linie(L, y(v), Rr, y(v), '#E3E0D8', 0.5); doc.text(L - 14, y(v) - 2.5, String(v), 7.5, false, '#6B7280'); }
+  const schritt = Math.ceil(30 / slot);
+  daten.forEach((p, i) => {
+    const x = L + i * slot + (slot - bw) / 2;
+    if (p.erfasst){
+      doc.rect(x, yb, bw, y(p.erfasst) - yb, '#DAD7CF');
+      if (p.kopfweh) doc.rect(x, yb, bw, y(p.kopfweh) - yb, '#3B6EA8');
+      if (slot >= 14){ const innen = y(p.kopfweh) - yb >= 12, t = String(p.kopfweh), w = PDF.breite(t, 8, true);
+        doc.text(x + bw / 2 - w / 2, innen ? y(p.kopfweh) - 9 : y(p.kopfweh) + 2.5, t, 8, true, innen ? '#FFFFFF' : '#1F2430'); }
+    }
+    if (i % schritt === 0){ const t = PDF.enc(p.label + ' ' + String(p.jahr).slice(2)), w = PDF.breite(t, 7.5, false);
+      doc.text(L + i * slot + slot / 2 - w / 2, yb - 11, t, 7.5, false, '#6B7280', true); }
+  });
+  doc.y = yb - 26;
+}
+function pdfOrte(doc, von, bis){
+  const o = ortDaten(von, bis); if (!o.total) return;
+  doc.platz(170);
+  doc.text(doc.rand, doc.y - 12, 'Kopfweh nach Ort', 13, true); doc.y -= 22;
+  doc.tabelle([{ t: 'Ort', w: 155 }, { t: 'Einträge', w: 90, rechts: true }, { t: 'Anteil', w: 90, rechts: true }, { t: 'Ø Stärke', w: 90, rechts: true }],
+    o.zeilen.map(z => [z.label, String(z.anzahl), Math.round(z.anteil * 100) + ' %', z.schnitt === null ? '–' : zahl(z.schnitt, 1)]), 9);
+  doc.absatz(`Bezogen auf ${o.total} ${o.total === 1 ? 'Eintrag' : 'Einträge'} mit Stärke 1 oder mehr. Mehrere Orte pro Eintrag möglich, die Summe kann über 100 % liegen.`, 8.5, false, '#6B7280', 4);
 }
 function pdfAchseX(doc, daten, L, slot, yb){
   daten.forEach((p, i) => { if (p.marke){ const t = PDF.enc(p.label), w = PDF.breite(t, 7.5, false);
@@ -1002,7 +1234,7 @@ function pdfRaster(doc, titel, daten){
     doc.rect(x, yy, w, hh, z.wert === null ? '#F1EFEA' : STAERKE_FARBE[Math.round(z.wert)]);
     if (z.wert !== null && c.monat && w >= 22){
       const t = PDF.enc(zahl(z.wert, 1)), tw = PDF.breite(t, 8, true);
-      doc.text(x + w / 2 - tw / 2, yy + hh / 2 - 2.8, t, 8, true, Math.round(z.wert) <= 2 ? '#1F2430' : '#FFFFFF', true);
+      doc.text(x + w / 2 - tw / 2, yy + hh / 2 - 2.8, t, 8, true, schriftAuf(z.wert), true);
     }
   }));
   pdfAchseX(doc, daten, L, slot, yb);
@@ -1013,6 +1245,8 @@ function erstelleBericht(von, bis){
   const doc = new PDF.Doc(), erstellt = heute();
   doc.y -= 6;
   doc.text(doc.rand, doc.y, 'Kopfweh-Tagebuch', 20, true); doc.y -= 20;
+  const person = [einstellungen.name, einstellungen.geburtsdatum ? 'geb. ' + fmt(einstellungen.geburtsdatum) : ''].filter(Boolean).join(', ');
+  if (person) doc.absatz(person, 12, true, '#1F2430', 14);
   doc.text(doc.rand, doc.y, `Zeitraum: ${fmt(von)} – ${fmt(bis)}`, 11, false); doc.y -= 15;
   doc.text(doc.rand, doc.y, `Erstellt am ${fmt(erstellt)}`, 9.5, false, '#6B7280'); doc.y -= 10;
   doc.linie(doc.rand, doc.y, doc.B - doc.rand, doc.y, '#3B6EA8', 1); doc.y -= 8;
@@ -1036,7 +1270,14 @@ function erstelleBericht(von, bis){
     { t: 'Monat', w: 155 }, { t: 'Erfasste Tage', w: 72, rechts: true }, { t: 'Einträge', w: 62, rechts: true }, { t: 'Kopfwehtage', w: 75, rechts: true },
     { t: 'Tage ohne Kopfweh', w: 80, rechts: true }, { t: 'Ø Stärke', w: 71.28, rechts: true }
   ], zeilenM, 9);
-  doc.y -= 8;
+  doc.y -= 12;
+  pdfHaeufigkeit(doc, von, bis);
+  pdfOrte(doc, von, bis);
+
+  // Diagramme auf eigener Seite direkt nach den Monatszahlen (gleicher Zeitraum wie der Bericht)
+  pdfDiagramme(doc, von, bis);
+  doc.neueSeite();
+
   // Tagestabelle
   doc.platz(60); doc.y -= 4;
   doc.text(doc.rand, doc.y - 12, 'Einträge', 13, true); doc.y -= 22;
@@ -1058,18 +1299,15 @@ function erstelleBericht(von, bis){
     { t: 'Datum', w: 110 }, { t: 'Tageszeit', w: 175 }, { t: 'Stärke', w: 60 }, { t: 'Ort', w: 170.28 }
   ], zeilenT, 8.5);
 
-  // Diagramme auf separater Seite (gleicher Zeitraum wie der Bericht)
-  pdfDiagramme(doc, von, bis);
-
   const bytes = doc.bytes('Kopfweh-Tagebuch ' + fmt(von) + ' – ' + fmt(bis), `Kopfweh-Tagebuch · ${fmt(von)} – ${fmt(bis)} · erstellt ${fmt(erstellt)}`);
   return new File([bytes], `kopfweh-bericht-${von}-bis-${bis}.pdf`, { type: 'application/pdf' });
 }
 $('r-erstellen').addEventListener('click', () => {
   const [von, bis] = berichtZeitraum();
-  if (!von || !bis || von > bis){ $('r-fehler').textContent = 'Bitte einen gültigen Zeitraum wählen (Von vor Bis).'; $('r-fehler').hidden = false; return; }
+  const f = zeitraumFehler(von, bis);
+  if (f){ $('r-info').textContent = ''; $('r-fehler').textContent = f; $('r-fehler').hidden = false; return; }
   let file;
   try { file = erstelleBericht(von, bis); } catch (e){ console.error(e); $('r-fehler').textContent = 'PDF konnte nicht erstellt werden.'; $('r-fehler').hidden = false; return; }
-  window.__letztesPdf = file;
   teileDatei(file);
 });
 
@@ -1130,9 +1368,11 @@ async function zeigeVersion(){
    v3: ein Eintrag pro Datum (Objekt) -> Liste von Einträgen mit id, ohne Datenverlust.
    v4: Orte stirn/nacken -> vorne/hinten; Einträge mit mehreren Tageszeiten werden aufgeteilt. */
 async function migriere(){
-  const alteMeds = await Storage.get('medikamente');
+  /* Lesefehler hier abfangen: betrifft nur das Aufräumen, nicht die Einträge */
+  let alteMeds = null; try { alteMeds = await Storage.get('medikamente'); } catch (e){ console.error(e); }
   const neu = {};
   for (const [d, wert] of Object.entries(eintraege)){ const l = normTag(wert); if (l.length) neu[d] = l; }
+  eindeutigeIds(neu);
   const geaendert = Object.entries(eintraege).some(([d, wert]) => !Array.isArray(wert) || JSON.stringify(wert) !== JSON.stringify(neu[d]));
   if (geaendert){ if (!(await Storage.set('eintraege', neu))) return; eintraege = neu; }
   if (alteMeds !== null) await Storage.del('medikamente');
@@ -1140,8 +1380,11 @@ async function migriere(){
 
 /* ===== Start ===== */
 async function start(){
-  eintraege = (await Storage.get('eintraege')) || {};
-  einstellungen = (await Storage.get('einstellungen')) || {};
+  try {
+    eintraege = (await Storage.get('eintraege')) || {};
+    einstellungen = (await Storage.get('einstellungen')) || {};
+  } catch (e){ console.error('Laden fehlgeschlagen', e); $('sperre').hidden = false; document.body.classList.add('locked'); return; }
+  wendeDarstellungAn();
   await migriere();
   if (!einstellungen.installiert){ einstellungen = Object.assign({}, einstellungen, { installiert: new Date().toISOString() }); await Storage.set('einstellungen', einstellungen); }
   const h = new Date(); monat = { y: h.getFullYear(), m: h.getMonth() };
@@ -1150,7 +1393,30 @@ async function start(){
   pruefeBackup();
   measureBars();
   zeigeVersion();
+  geladen = true;
+  bitteDauerhaft();
 }
+let geladen = false, letzterTag = heute();
+$('sperre-neu').addEventListener('click', () => location.reload());
+/* App kommt aus dem Hintergrund zurück oder Mitternacht: unberührtes Formular auf heute (und die aktuelle Tageszeit) stellen.
+   Angefangene Eingaben behalten ihr Datum, der Text zeigt dann nicht mehr «Heute». */
+function aktualisiereTag(){
+  if (!geladen || document.visibilityState !== 'visible') return;
+  const neuerTag = heute() !== letzterTag;
+  if (!form.id && !form.beruehrt && !form.herkunft) { form.datum = heute(); vorwahl(); if (aktuelleView === 'erfassen') renderFormular(); }
+  if (!neuerTag) return;
+  const alt = parseIso(letzterTag), h = new Date();
+  letzterTag = heute();
+  if (monat.y === alt.getFullYear() && monat.m === alt.getMonth()) monat = { y: h.getFullYear(), m: h.getMonth() };
+  if (aktuelleView === 'erfassen') renderFormular();
+  if (aktuelleView === 'kalender') renderKalender();
+  if (aktuelleView === 'verlauf'){ renderGrafik(); renderVerlauf(); }
+  pruefeBackup();
+}
+document.addEventListener('visibilitychange', aktualisiereTag);
+window.addEventListener('pageshow', aktualisiereTag);
+window.addEventListener('focus', aktualisiereTag);
+setInterval(aktualisiereTag, 30000);
 start();
 
 if ('serviceWorker' in navigator){
